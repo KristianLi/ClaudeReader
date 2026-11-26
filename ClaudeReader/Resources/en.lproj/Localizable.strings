@@ -1,0 +1,63 @@
+/* Menus and commands */
+"menu.document" = "Document";
+"command.openLink" = "Open Link…";
+"command.reload" = "Reload";
+"command.back" = "Back";
+"command.forward" = "Forward";
+
+/* Link field */
+"link.placeholder" = "Paste a Claude Doc link (https://claude.ai/artifact/…)";
+"link.open" = "Open";
+"link.error.invalid" = "That doesn't look like a link. Paste a full Claude Doc link such as https://claude.ai/artifact/….";
+
+/* Account */
+"account.menu" = "Account";
+"account.login" = "Log in to claude.ai";
+"account.logout" = "Log Out";
+"account.logout.confirm.title" = "Log out of claude.ai?";
+"account.logout.confirm.message" = "This removes the claude.ai cookies stored by ClaudeReader. You will need to sign in again to read your docs.";
+"account.googleHint" = "Google sign-in is often blocked inside apps. Choose “Continue with email” and enter the verification code sent to your inbox.";
+"account.googleHint.short" = "Tip: use email sign-in (verification code); Google sign-in may be blocked.";
+
+/* Empty state and sidebar */
+"empty.title" = "Open a Claude Doc";
+"empty.message" = "Paste a doc's share link in the field above and press Return. Then select any English text to see the full sentence and its Chinese translation on the right.";
+"sidebar.section.session" = "Opened";
+"sidebar.empty" = "Docs you open appear here.";
+
+/* Translation panel */
+"panel.toggle" = "Show or Hide Translation Panel";
+"panel.placeholder.title" = "Select text to translate";
+"panel.placeholder.message" = "Select English text in the document. The selection is expanded to whole sentences and translated on your Mac. Select a single word to also see its dictionary definition.";
+"panel.word" = "Word";
+"panel.original" = "Original";
+"panel.translation" = "Chinese";
+"panel.definition" = "Dictionary";
+"panel.definition.none" = "No definition found. Enable a dictionary in Dictionary.app (see Settings).";
+"panel.copy" = "Copy";
+
+"translation.loading" = "Translating…";
+"translation.retry" = "Try Again";
+"translation.notNeeded" = "The selection is already in Chinese.";
+"translation.unsupported" = "English → Chinese (Simplified) translation isn't available on this Mac.";
+"translation.error.packNotInstalled" = "Download the English → Chinese language pack to translate.";
+
+/* Onboarding */
+"onboarding.title" = "Download the translation language pack";
+"onboarding.message" = "ClaudeReader uses Apple's free, on-device translation. Download the English → Chinese (Simplified) pack once; after that, translation works offline without prompts.";
+"onboarding.download" = "Download…";
+"onboarding.recheck" = "Check Again";
+
+/* Settings */
+"settings.language" = "Language";
+"settings.language.label" = "Interface language";
+"settings.language.note" = "The window updates right away. Some menu items update after you relaunch the app.";
+"settings.translation" = "Translation";
+"settings.translation.pack" = "English → Chinese (Simplified)";
+"settings.translation.status.checking" = "Checking…";
+"settings.translation.status.installed" = "Installed";
+"settings.translation.status.needsDownload" = "Not downloaded";
+"settings.translation.status.unsupported" = "Not supported";
+"settings.dictionary" = "Dictionary";
+"settings.dictionary.hint" = "Word definitions come from the first enabled dictionary in Dictionary.app. For English → Chinese definitions, open Dictionary.app → Settings, enable “Simplified Chinese–English” and drag it to the top.";
+"settings.dictionary.open" = "Open Dictionary.app";

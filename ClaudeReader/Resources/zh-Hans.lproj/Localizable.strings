@@ -1,0 +1,63 @@
+/* 菜单与命令 */
+"menu.document" = "文档";
+"command.openLink" = "打开链接…";
+"command.reload" = "重新载入";
+"command.back" = "后退";
+"command.forward" = "前进";
+
+/* 链接输入框 */
+"link.placeholder" = "粘贴 Claude Doc 链接（https://claude.ai/artifact/…）";
+"link.open" = "打开";
+"link.error.invalid" = "这不像是一个链接。请粘贴完整的 Claude Doc 链接，例如 https://claude.ai/artifact/…。";
+
+/* 账户 */
+"account.menu" = "账户";
+"account.login" = "登录 claude.ai";
+"account.logout" = "退出登录";
+"account.logout.confirm.title" = "退出 claude.ai 登录？";
+"account.logout.confirm.message" = "这会删除 ClaudeReader 保存的 claude.ai Cookie，之后需要重新登录才能阅读你的文档。";
+"account.googleHint" = "应用内的 Google 登录经常会被拦截。请选择“Continue with email”（邮箱登录），并输入邮箱收到的验证码。";
+"account.googleHint.short" = "提示：请用邮箱验证码登录，Google 登录可能被拦截。";
+
+/* 空白页与侧边栏 */
+"empty.title" = "打开一篇 Claude Doc";
+"empty.message" = "在上方输入框粘贴文档的分享链接并按回车。然后选中任意英文，右侧会显示完整句子和中文翻译。";
+"sidebar.section.session" = "已打开";
+"sidebar.empty" = "打开过的文档会显示在这里。";
+
+/* 翻译面板 */
+"panel.toggle" = "显示或隐藏翻译面板";
+"panel.placeholder.title" = "选中文字即可翻译";
+"panel.placeholder.message" = "在文档中选中英文，选区会自动扩展为完整句子，并在本机完成翻译。只选中一个单词时，还会显示词典释义。";
+"panel.word" = "单词";
+"panel.original" = "原句";
+"panel.translation" = "中文翻译";
+"panel.definition" = "词典释义";
+"panel.definition.none" = "未找到释义。请在“词典” App 中启用词典（见设置）。";
+"panel.copy" = "复制";
+
+"translation.loading" = "正在翻译…";
+"translation.retry" = "重试";
+"translation.notNeeded" = "选中的内容已经是中文。";
+"translation.unsupported" = "此 Mac 不支持英语 → 简体中文翻译。";
+"translation.error.packNotInstalled" = "请先下载“英语 → 简体中文”语言包。";
+
+/* 首次引导 */
+"onboarding.title" = "下载翻译语言包";
+"onboarding.message" = "ClaudeReader 使用苹果免费的设备端翻译。只需下载一次“英语 → 简体中文”语言包，之后即可离线翻译，不再弹窗。";
+"onboarding.download" = "下载…";
+"onboarding.recheck" = "重新检查";
+
+/* 设置 */
+"settings.language" = "语言";
+"settings.language.label" = "界面语言";
+"settings.language.note" = "窗口内容会立即切换，部分菜单项在重启应用后切换。";
+"settings.translation" = "翻译";
+"settings.translation.pack" = "英语 → 简体中文";
+"settings.translation.status.checking" = "正在检查…";
+"settings.translation.status.installed" = "已安装";
+"settings.translation.status.needsDownload" = "未下载";
+"settings.translation.status.unsupported" = "不支持";
+"settings.dictionary" = "词典";
+"settings.dictionary.hint" = "单词释义来自“词典” App 中排在最前面的已启用词典。如需英汉释义，请打开“词典” App → 设置，勾选“简体中文-英文”并拖到最上面。";
+"settings.dictionary.open" = "打开“词典” App";
