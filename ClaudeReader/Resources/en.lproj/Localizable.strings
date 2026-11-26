@@ -22,8 +22,6 @@
 /* Empty state and sidebar */
 "empty.title" = "Open a Claude Doc";
 "empty.message" = "Paste a doc's share link in the field above and press Return. Then select any English text to see the full sentence and its Chinese translation on the right.";
-"sidebar.section.session" = "Opened";
-"sidebar.empty" = "Docs you open appear here.";
 
 /* Translation panel */
 "panel.toggle" = "Show or Hide Translation Panel";
@@ -61,3 +59,55 @@
 "settings.dictionary" = "Dictionary";
 "settings.dictionary.hint" = "Word definitions come from the first enabled dictionary in Dictionary.app. For English → Chinese definitions, open Dictionary.app → Settings, enable “Simplified Chinese–English” and drag it to the top.";
 "settings.dictionary.open" = "Open Dictionary.app";
+
+/* Common */
+"common.save" = "Save";
+"common.cancel" = "Cancel";
+
+/* Library sidebar */
+"sidebar.section.library" = "Library";
+"sidebar.empty" = "No docs yet. Paste a link above, or use + below to add several.";
+"sidebar.rename" = "Rename…";
+"sidebar.rename.title" = "Rename Doc";
+"sidebar.rename.message" = "Leave empty to use the doc's own title.";
+"sidebar.copyLink" = "Copy Link";
+"sidebar.openInBrowser" = "Open in Browser";
+"sidebar.delete" = "Delete…";
+"sidebar.delete.title" = "Delete this doc from the library?";
+"sidebar.delete.confirm" = "Delete";
+"sidebar.delete.message" = "“%@” will be removed from ClaudeReader. The doc on claude.ai is not affected.";
+"sidebar.delete.messageWithSaved" = "“%1$@” and its %2$ld saved items will be removed from ClaudeReader. The doc on claude.ai is not affected.";
+"sidebar.add" = "Add Docs";
+"sidebar.addLinks" = "Add Links…";
+"sidebar.import" = "Import from claude.ai… (Experimental)";
+"sidebar.savedCount.help" = "Saved words and sentences";
+
+/* Add links */
+"addLinks.title" = "Add Links";
+"addLinks.message" = "Paste any text that contains Claude Doc links, one or many. Every claude.ai/artifact/… link found is added.";
+"addLinks.add" = "Add";
+"addLinks.summary" = "%1$ld new · %2$ld already in library";
+
+/* Import */
+"import.title" = "Import from claude.ai";
+"import.experimental" = "EXPERIMENTAL";
+"import.showAllTypes" = "Show all artifact types";
+"import.selectAll" = "Select All";
+"import.add" = "Add %ld";
+"import.loading" = "Loading your artifacts from claude.ai…";
+"import.progress" = "Found %ld so far…";
+"import.error.login" = "You're not logged in to claude.ai in ClaudeReader. Log in from the Account menu, then try again.";
+"import.error.timeout" = "claude.ai took too long to respond. Try again, or use Add Links.";
+"import.error.empty" = "No artifacts were found. claude.ai's page may have changed; use Add Links instead.";
+"import.alreadyAdded" = "Already in library";
+"import.notDoc" = "Not a Claude Doc";
+
+/* Saved words */
+"saved.button.save" = "Save";
+"saved.button.saved" = "Saved";
+"saved.button.help" = "Save this to the current doc (⌘S). Click again to remove it.";
+"saved.button.noDoc" = "Open a doc from the library to save words.";
+"saved.title" = "Saved in this doc (%ld)";
+"saved.empty" = "Select text and click Save to keep words and sentences here. They are stored on this Mac; the doc is not changed.";
+"saved.find" = "Find in Document";
+"saved.delete" = "Delete";

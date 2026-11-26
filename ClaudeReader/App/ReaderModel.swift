@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Observation
 import OSLog
@@ -23,14 +24,7 @@ struct Lookup: Equatable {
     var translation: TranslationState
 }
 
-/// A doc opened in this session (Phase 2 replaces this with a persisted list).
-struct OpenedDoc: Identifiable, Equatable {
-    let id = UUID()
-    var url: URL
-    var title: String
-}
-
-/// App-wide state: the web view, translation, and the current lookup.
+/// App-wide state: the web view, the library, translation, and the current lookup.
 @Observable
 final class ReaderModel {
     /// One instance per app: SwiftUI may evaluate `App.init` more than once.
@@ -38,29 +32,60 @@ final class ReaderModel {
 
     let web = WebViewModel()
     let translator = Translator()
+    let library: LibraryStore
 
     private(set) var lookup: Lookup?
-    private(set) var openedDocs: [OpenedDoc] = []
     var linkError: String?
     /// Incremented by the "Open Link…" command to focus the link field.
     var focusLinkFieldToken = 0
 
     @ObservationIgnored private var lookupTask: Task<Void, Never>?
+    /// Doc whose scroll position is being recorded. Recording starts only after
+    /// the saved position was restored, so an early "top of page" report
+    /// cannot overwrite it.
+    @ObservationIgnored private var scrollTrackingDocID: UUID?
+    @ObservationIgnored private var terminationObserver: NSObjectProtocol?
 
-    init() {
+    /// The library doc shown in the web view, if any.
+    var currentDoc: DocItem? {
+        library.doc(matching: web.currentURL)
+    }
+
+    private init() {
+        // Developer convenience: `-useTemporaryLibrary YES` keeps test runs out of the real library.
+        if UserDefaults.standard.bool(forKey: "useTemporaryLibrary") {
+            library = LibraryStore(directory: FileManager.default.temporaryDirectory
+                .appendingPathComponent("ClaudeReader-test-library", isDirectory: true))
+        } else {
+            library = LibraryStore()
+        }
         web.onSelection = { [weak self] payload in
             self?.handleSelection(payload)
         }
+        web.onDocFrameReady = { [weak self] in
+            self?.restoreReadingPosition()
+        }
+        web.onScroll = { [weak self] y, max in
+            self?.recordScroll(y: y, max: max)
+        }
+        terminationObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.willTerminateNotification, object: nil, queue: .main
+        ) { [library] _ in
+            MainActor.assumeIsolated { library.flush() }
+        }
         Task { await translator.refreshStatus() }
+
         // Developer convenience: `ClaudeReader -openURL <link>` opens a link at launch.
         if let link = UserDefaults.standard.string(forKey: "openURL") {
             open(link: link)
+        } else if let last = library.doc(id: library.lastOpenedDocID) {
+            open(last)
         }
     }
 
-    // MARK: Opening links
+    // MARK: Opening docs
 
-    /// Accepts a pasted Claude Doc link (with or without `https://`).
+    /// Accepts a pasted link (with or without `https://`), adds it to the library and opens it.
     @discardableResult
     func open(link raw: String) -> Bool {
         guard let url = Self.normalizedURL(from: raw) else {
@@ -68,22 +93,80 @@ final class ReaderModel {
             return false
         }
         linkError = nil
-        if !openedDocs.contains(where: { $0.url == url }) {
-            openedDocs.insert(OpenedDoc(url: url, title: url.absoluteString), at: 0)
-        }
-        web.load(url)
+        open(library.addDoc(url: url))
         return true
     }
 
-    func open(_ doc: OpenedDoc) {
+    func open(_ doc: DocItem) {
+        if currentDoc?.id != doc.id {
+            lookupTask?.cancel()
+            lookup = nil
+        }
+        scrollTrackingDocID = nil
+        library.markOpened(doc.id)
         web.load(doc.url)
     }
 
-    /// Called when the page title changes, to label the opened-doc entry.
-    func updateTitle(_ title: String, for url: URL?) {
-        guard let url, !title.isEmpty,
-              let index = openedDocs.firstIndex(where: { Self.sameDoc($0.url, url) }) else { return }
-        openedDocs[index].title = title
+    func deleteDoc(_ doc: DocItem) {
+        let wasCurrent = currentDoc?.id == doc.id
+        library.deleteDoc(doc.id)
+        if wasCurrent {
+            lookup = nil
+            web.load(URL(string: "about:blank")!)
+        }
+    }
+
+    /// Labels the current doc with the page title once loading has finished.
+    func updatePageTitleIfNeeded() {
+        let title = web.pageTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !web.isLoading, let doc = currentDoc, !title.isEmpty,
+              title != "Claude", !title.hasPrefix("http") else { return }
+        library.setPageTitle(title, for: doc.id)
+    }
+
+    // MARK: Reading position
+
+    private func restoreReadingPosition() {
+        guard let doc = currentDoc else { return }
+        scrollTrackingDocID = nil
+        guard let position = library.scrollPosition(for: doc.id), position.y > 1 else {
+            scrollTrackingDocID = doc.id
+            return
+        }
+        Task {
+            _ = await web.restoreScroll(to: position.y)
+            if currentDoc?.id == doc.id { scrollTrackingDocID = doc.id }
+        }
+    }
+
+    private func recordScroll(y: Double, max: Double) {
+        guard let id = scrollTrackingDocID, id == currentDoc?.id else { return }
+        library.setScrollPosition(ScrollPosition(y: y, max: max), for: id)
+    }
+
+    // MARK: Saved entries
+
+    var isCurrentLookupSaved: Bool {
+        guard let lookup, let doc = currentDoc else { return false }
+        return library.isSaved(lookup, docID: doc.id)
+    }
+
+    var canSaveCurrentLookup: Bool {
+        guard let lookup, currentDoc != nil else { return false }
+        return lookup.translation != .loading
+    }
+
+    func toggleSaveCurrentLookup() {
+        guard let lookup, let doc = currentDoc, canSaveCurrentLookup else { return }
+        library.toggleSave(lookup, docID: doc.id)
+    }
+
+    /// Scrolls to and selects a saved entry's text in the doc.
+    func reveal(_ entry: SavedEntry) {
+        Task {
+            if await web.find(entry.sentence) { return }
+            _ = await web.find(entry.selection.trimmingCharacters(in: .whitespacesAndNewlines))
+        }
     }
 
     nonisolated static func normalizedURL(from raw: String) -> URL? {

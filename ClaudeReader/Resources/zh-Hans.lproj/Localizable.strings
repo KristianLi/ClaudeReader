@@ -22,8 +22,6 @@
 /* 空白页与侧边栏 */
 "empty.title" = "打开一篇 Claude Doc";
 "empty.message" = "在上方输入框粘贴文档的分享链接并按回车。然后选中任意英文，右侧会显示完整句子和中文翻译。";
-"sidebar.section.session" = "已打开";
-"sidebar.empty" = "打开过的文档会显示在这里。";
 
 /* 翻译面板 */
 "panel.toggle" = "显示或隐藏翻译面板";
@@ -61,3 +59,55 @@
 "settings.dictionary" = "词典";
 "settings.dictionary.hint" = "单词释义来自“词典” App 中排在最前面的已启用词典。如需英汉释义，请打开“词典” App → 设置，勾选“简体中文-英文”并拖到最上面。";
 "settings.dictionary.open" = "打开“词典” App";
+
+/* 通用 */
+"common.save" = "保存";
+"common.cancel" = "取消";
+
+/* 文档库侧边栏 */
+"sidebar.section.library" = "文档库";
+"sidebar.empty" = "还没有文档。在上方粘贴链接，或点下方 + 批量添加。";
+"sidebar.rename" = "重命名…";
+"sidebar.rename.title" = "重命名文档";
+"sidebar.rename.message" = "留空则使用文档自身的标题。";
+"sidebar.copyLink" = "复制链接";
+"sidebar.openInBrowser" = "在浏览器中打开";
+"sidebar.delete" = "删除…";
+"sidebar.delete.title" = "从文档库中删除这篇文档？";
+"sidebar.delete.confirm" = "删除";
+"sidebar.delete.message" = "“%@”将从 ClaudeReader 中移除，claude.ai 上的文档不受影响。";
+"sidebar.delete.messageWithSaved" = "“%1$@”及其 %2$ld 条收藏将从 ClaudeReader 中移除，claude.ai 上的文档不受影响。";
+"sidebar.add" = "添加文档";
+"sidebar.addLinks" = "添加链接…";
+"sidebar.import" = "从 claude.ai 导入…（实验性）";
+"sidebar.savedCount.help" = "已收藏的单词和句子";
+
+/* 添加链接 */
+"addLinks.title" = "添加链接";
+"addLinks.message" = "粘贴任意包含 Claude Doc 链接的文字，一条或多条均可。识别到的每个 claude.ai/artifact/… 链接都会被添加。";
+"addLinks.add" = "添加";
+"addLinks.summary" = "新增 %1$ld 篇 · %2$ld 篇已在文档库中";
+
+/* 导入 */
+"import.title" = "从 claude.ai 导入";
+"import.experimental" = "实验性";
+"import.showAllTypes" = "显示所有类型的 Artifact";
+"import.selectAll" = "全选";
+"import.add" = "添加 %ld 篇";
+"import.loading" = "正在从 claude.ai 读取你的 Artifact…";
+"import.progress" = "已找到 %ld 个…";
+"import.error.login" = "ClaudeReader 中尚未登录 claude.ai。请先从“账户”菜单登录，再重试。";
+"import.error.timeout" = "claude.ai 响应超时。请重试，或改用“添加链接”。";
+"import.error.empty" = "没有找到任何 Artifact。claude.ai 的页面可能已改版，请改用“添加链接”。";
+"import.alreadyAdded" = "已在文档库中";
+"import.notDoc" = "不是 Claude Doc";
+
+/* 收藏 */
+"saved.button.save" = "收藏";
+"saved.button.saved" = "已收藏";
+"saved.button.help" = "收藏到当前文档（⌘S），再点一次取消收藏。";
+"saved.button.noDoc" = "从文档库打开文档后才能收藏。";
+"saved.title" = "本文档收藏（%ld）";
+"saved.empty" = "选中文字后点“收藏”，单词和句子会保存在这里。内容只存在本机，不会修改文档。";
+"saved.find" = "在文档中定位";
+"saved.delete" = "删除";

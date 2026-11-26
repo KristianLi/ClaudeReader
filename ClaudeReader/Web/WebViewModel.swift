@@ -33,7 +33,14 @@ final class WebViewModel: NSObject {
     private(set) var lastError: String?
 
     /// Called on the main actor whenever the user selects text in any frame.
-    var onSelection: ((SelectionPayload) -> Void)?
+    @ObservationIgnored var onSelection: ((SelectionPayload) -> Void)?
+    /// The doc frame finished loading (claude.ai content iframe, or the page itself).
+    @ObservationIgnored var onDocFrameReady: (() -> Void)?
+    /// The doc frame scrolled: (offset, maximum offset).
+    @ObservationIgnored var onScroll: ((Double, Double) -> Void)?
+
+    /// Frame that holds the doc content; used to restore scroll and find text.
+    @ObservationIgnored private(set) var docFrame: WKFrameInfo?
 
     /// True while the visible page is a sign-in page (used for the Google hint).
     var isOnLoginPage: Bool {
@@ -78,6 +85,7 @@ final class WebViewModel: NSObject {
 
     func load(_ url: URL) {
         lastError = nil
+        docFrame = nil
         webView.load(URLRequest(url: url))
     }
 
@@ -104,17 +112,58 @@ final class WebViewModel: NSObject {
     // MARK: Messages
 
     fileprivate func handle(_ message: WKScriptMessage) {
-        guard let body = message.body as? [String: Any],
-              body["type"] as? String == "selection",
-              let text = body["text"] as? String else { return }
+        guard let body = message.body as? [String: Any], let type = body["type"] as? String else { return }
+        switch type {
+        case "selection":
+            handleSelection(body, frame: message.frameInfo)
+        case "ready":
+            docFrame = message.frameInfo
+            onDocFrameReady?()
+        case "scroll":
+            guard let y = (body["y"] as? NSNumber)?.doubleValue,
+                  let max = (body["max"] as? NSNumber)?.doubleValue else { return }
+            docFrame = message.frameInfo
+            onScroll?(y, max)
+        default:
+            break
+        }
+    }
+
+    private func handleSelection(_ body: [String: Any], frame: WKFrameInfo) {
+        guard let text = body["text"] as? String else { return }
         let payload = SelectionPayload(
             text: text,
             context: body["context"] as? String ?? text,
             offset: (body["offset"] as? NSNumber)?.intValue ?? 0,
             length: (body["length"] as? NSNumber)?.intValue ?? (text as NSString).length,
-            frameHost: message.frameInfo.securityOrigin.host
+            frameHost: frame.securityOrigin.host
         )
         onSelection?(payload)
+    }
+
+    // MARK: Doc frame actions
+
+    /// Scrolls the doc frame to `y` once its content is tall enough.
+    /// Returns the offset reached, or `nil` if it timed out or there is no doc frame.
+    func restoreScroll(to y: Double) async -> Double? {
+        guard let docFrame else { return nil }
+        let result = try? await webView.callAsyncJavaScript(
+            "return await window.__claudeReaderRestoreScroll(y);",
+            arguments: ["y": y], in: docFrame, contentWorld: Self.contentWorld
+        )
+        guard let reached = (result as? NSNumber)?.doubleValue, reached >= 0 else { return nil }
+        return reached
+    }
+
+    /// Finds, scrolls to, and selects `text` in the doc frame. Returns whether it was found.
+    @discardableResult
+    func find(_ text: String) async -> Bool {
+        guard let docFrame else { return false }
+        let result = try? await webView.callAsyncJavaScript(
+            "return window.__claudeReaderFind(text);",
+            arguments: ["text": text], in: docFrame, contentWorld: Self.contentWorld
+        )
+        return (result as? NSNumber)?.boolValue ?? false
     }
 
     // MARK: Helpers
@@ -148,7 +197,7 @@ final class WebViewModel: NSObject {
     }
 
     /// "Version/x Safari/605.1.15", so claude.ai treats the view like Safari.
-    private static func safariApplicationName() -> String {
+    static func safariApplicationName() -> String {
         let safari = Bundle(path: "/Applications/Safari.app")
         let version = safari?.infoDictionary?["CFBundleShortVersionString"] as? String ?? "26.0"
         return "Version/\(version) Safari/605.1.15"

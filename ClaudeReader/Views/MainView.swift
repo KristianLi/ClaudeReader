@@ -29,9 +29,8 @@ struct MainView: View {
         }
         .navigationTitle(model.web.pageTitle.isEmpty ? "ClaudeReader" : model.web.pageTitle)
         .toolbar { toolbarContent }
-        .onChange(of: model.web.pageTitle) { _, title in
-            model.updateTitle(title, for: model.web.currentURL)
-        }
+        .onChange(of: model.web.pageTitle) { _, _ in model.updatePageTitleIfNeeded() }
+        .onChange(of: model.web.isLoading) { _, _ in model.updatePageTitleIfNeeded() }
         .onChange(of: model.focusLinkFieldToken) { _, _ in
             linkFieldFocused = true
         }
@@ -117,7 +116,7 @@ struct DocumentArea: View {
             }
             ZStack {
                 WebDocView(model: model.web)
-                if model.web.currentURL == nil {
+                if model.web.currentURL == nil || model.web.currentURL?.scheme == "about" {
                     EmptyStateView()
                 }
             }
@@ -161,42 +160,5 @@ struct EmptyStateView: View {
         .padding()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(.background)
-    }
-}
-
-struct SidebarView: View {
-    @Environment(ReaderModel.self) private var model
-    @Environment(AppSettings.self) private var settings
-
-    var body: some View {
-        List {
-            Section(settings.t("sidebar.section.session")) {
-                if model.openedDocs.isEmpty {
-                    Text(settings.t("sidebar.empty"))
-                        .foregroundStyle(.secondary)
-                        .font(.callout)
-                }
-                ForEach(model.openedDocs) { doc in
-                    Button {
-                        model.open(doc)
-                    } label: {
-                        Label {
-                            Text(doc.title).lineLimit(2)
-                        } icon: {
-                            Image(systemName: "doc.text")
-                        }
-                    }
-                    .buttonStyle(.plain)
-                    .padding(.vertical, 2)
-                    .listRowBackground(isCurrent(doc) ? Color.accentColor.opacity(0.15) : Color.clear)
-                }
-            }
-        }
-        .listStyle(.sidebar)
-    }
-
-    private func isCurrent(_ doc: OpenedDoc) -> Bool {
-        guard let current = model.web.currentURL else { return false }
-        return ReaderModel.sameDoc(doc.url, current)
     }
 }

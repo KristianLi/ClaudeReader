@@ -4,11 +4,14 @@
 
 A native macOS reader for [Claude Docs](https://claude.ai). It opens a doc's share link in a WebKit view, so the page keeps claude.ai's own layout and sections, and adds a translation sidebar: select English text and get the full sentence with a free, offline Chinese translation.
 
-> Status: Phase 1 (MVP). Document list, reading-position memory and Eudic integration are planned for later phases.
+> Status: Phase 2. Eudic integration and an offline Markdown mode are planned next.
 
-## Features (Phase 1)
+## Features
 
 - Paste a Claude Doc link (`https://claude.ai/artifact/…`) and read the original page.
+- **Library**: docs you open are kept in the sidebar. Drag to reorder; right-click to rename, copy the link, open in the browser or delete. Add many links at once (**+ → Add Links…**), or try the experimental **Import from claude.ai…**, which reads your Artifacts page using the in-app login.
+- **Reading position**: each doc reopens where you left off, and the last doc reopens at launch.
+- **Saved words**: click **Save** (⌘S) in the translation panel to pin the current word or sentence, with its translation and definition, to the open doc. **Saved in this doc** lists them; click one to expand, or use *Find in Document* to jump back to it. Nothing is written to the doc.
 - Select text: the selection is expanded to whole sentences (`NLTokenizer`) and translated English → Simplified Chinese with Apple's on-device [Translation](https://developer.apple.com/documentation/translation) framework. Results are cached.
 - Select a single word: also shows the definition from the system dictionary (Dictionary.app).
 - Persistent claude.ai login (log in once; cookies are kept). Log in / log out from the toolbar.
@@ -37,7 +40,15 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild -scheme Clau
 
 Or open `ClaudeReader.xcodeproj` in Xcode after `xcodegen generate` and press ⌘R.
 
-For development, `ClaudeReader -openURL <link>` opens a link at launch.
+For development, `ClaudeReader -openURL <link>` opens a link at launch, and `-useTemporaryLibrary YES` uses a throwaway library.
+
+## Where data is stored
+
+Everything stays on this Mac, in the app's sandbox container:
+
+- `~/Library/Containers/dev.claudereader.ClaudeReader/Data/Library/Application Support/ClaudeReader/library.json`: docs, saved words, reading positions
+- `…/ClaudeReader/translation-cache.json`: translation cache
+- claude.ai login cookies: in the app's WebKit data store
 
 ## First run
 
@@ -51,8 +62,9 @@ For development, `ClaudeReader -openURL <link>` opens a link at launch.
 |---|---|
 | `project.yml` | XcodeGen project spec |
 | `ClaudeReader/Web/` | WKWebView wrapper, injected `selection.js`, script message bridge |
+| `ClaudeReader/Library/` | Doc library and saved words (JSON), link parsing, claude.ai importer |
 | `ClaudeReader/Services/` | Sentence extraction, translation (+ cache), dictionary lookup |
-| `ClaudeReader/Views/` | SwiftUI views: main layout, translation panel, settings |
+| `ClaudeReader/Views/` | SwiftUI views: main layout, sidebar, translation panel, saved list, sheets, settings |
 | `ClaudeReader/Resources/*.lproj` | English and Simplified Chinese strings |
 
 ## License
@@ -67,11 +79,14 @@ Not yet chosen.
 
 ClaudeReader 是一个 macOS 原生的 [Claude Docs](https://claude.ai) 阅读器。它用 WebKit 直接打开 doc 的分享链接，完整保留 claude.ai 原生的排版和章节划分，并在右侧提供翻译侧边栏：选中英文，即可看到完整句子和免费、离线的中文翻译。
 
-> 当前状态：第 1 阶段（MVP）。文档列表、阅读位置记忆和欧路词典集成将在后续阶段加入。
+> 当前状态：第 2 阶段。接下来计划加入欧路词典集成和离线 Markdown 阅读模式。
 
-## 功能（第 1 阶段）
+## 功能
 
 - 粘贴 Claude Doc 链接（`https://claude.ai/artifact/…`），阅读原页面。
+- **文档库**：打开过的文档保存在左侧栏。可拖动排序；右键可重命名、复制链接、在浏览器中打开或删除。可一次添加多条链接（**+ → 添加链接…**），也可试用实验性的 **从 claude.ai 导入…**，它借助应用内的登录状态读取你的 Artifact 页面。
+- **阅读位置**：每篇文档都会回到上次读到的位置，启动时自动打开上次的文档。
+- **收藏单词**：在翻译面板点 **收藏**（⌘S），把当前单词或句子连同翻译和释义保存到当前文档下。“本文档收藏”中列出所有收藏，点击可展开，或用“在文档中定位”跳回原文。不会修改文档本身。
 - 划词翻译：用 `NLTokenizer` 把选区扩展为完整句子，再用苹果设备端 [Translation](https://developer.apple.com/documentation/translation) 框架翻译为简体中文，结果会缓存。
 - 只选中一个单词时，额外显示系统词典（“词典” App）的释义。
 - 持久化的 claude.ai 登录状态（登录一次即可）。可在工具栏登录/退出。
@@ -100,7 +115,15 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild -scheme Clau
 
 也可以在 `xcodegen generate` 之后用 Xcode 打开 `ClaudeReader.xcodeproj`，按 ⌘R 运行。
 
-开发调试时，可用 `ClaudeReader -openURL <链接>` 在启动时直接打开链接。
+开发调试时，可用 `ClaudeReader -openURL <链接>` 在启动时直接打开链接，`-useTemporaryLibrary YES` 使用临时文档库。
+
+## 数据存放位置
+
+所有数据只保存在本机的应用沙盒中：
+
+- `~/Library/Containers/dev.claudereader.ClaudeReader/Data/Library/Application Support/ClaudeReader/library.json`：文档列表、收藏、阅读位置
+- `…/ClaudeReader/translation-cache.json`：翻译缓存
+- claude.ai 登录 Cookie：保存在应用的 WebKit 数据存储中
 
 ## 首次使用
 
@@ -114,8 +137,9 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild -scheme Clau
 |---|---|
 | `project.yml` | XcodeGen 项目配置 |
 | `ClaudeReader/Web/` | WKWebView 封装、注入脚本 `selection.js`、消息桥接 |
+| `ClaudeReader/Library/` | 文档库与收藏（JSON）、链接解析、claude.ai 导入 |
 | `ClaudeReader/Services/` | 句子提取、翻译（含缓存）、词典查询 |
-| `ClaudeReader/Views/` | SwiftUI 界面：主布局、翻译面板、设置 |
+| `ClaudeReader/Views/` | SwiftUI 界面：主布局、侧边栏、翻译面板、收藏列表、弹窗、设置 |
 | `ClaudeReader/Resources/*.lproj` | 英文和简体中文字符串 |
 
 ## 许可证

@@ -11,9 +11,14 @@ struct TranslationPanel: View {
             VStack(alignment: .leading, spacing: 18) {
                 packNotice
                 if let lookup = model.lookup {
+                    saveBar
                     content(for: lookup)
                 } else {
                     placeholder
+                }
+                if let doc = model.currentDoc {
+                    Divider()
+                    SavedListView(docID: doc.id)
                 }
             }
             .padding(16)
@@ -32,6 +37,27 @@ struct TranslationPanel: View {
                 .clipShape(.rect(cornerRadius: 8))
         case .checking, .installed:
             EmptyView()
+        }
+    }
+
+    /// Save / Saved toggle for the current lookup, bound to the open doc.
+    private var saveBar: some View {
+        HStack {
+            Spacer()
+            Button {
+                model.toggleSaveCurrentLookup()
+            } label: {
+                if model.isCurrentLookupSaved {
+                    Label(settings.t("saved.button.saved"), systemImage: "bookmark.fill")
+                } else {
+                    Label(settings.t("saved.button.save"), systemImage: "bookmark")
+                }
+            }
+            .buttonStyle(.bordered)
+            .tint(model.isCurrentLookupSaved ? .accentColor : nil)
+            .disabled(!model.canSaveCurrentLookup)
+            .keyboardShortcut("s", modifiers: .command)
+            .help(model.currentDoc == nil ? settings.t("saved.button.noDoc") : settings.t("saved.button.help"))
         }
     }
 
