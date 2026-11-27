@@ -54,9 +54,12 @@ final class WebViewModel: NSObject {
     @ObservationIgnored private var observations: [NSKeyValueObservation] = []
 
     /// - Parameter extensionController: hosts browser extensions (Eudic) in this web view.
-    init(extensionController: WKWebExtensionController? = nil) {
+    init(extensionController: WKWebExtensionController? = nil, markdownHandler: MarkdownSchemeHandler? = nil) {
         let configuration = WKWebViewConfiguration()
         configuration.webExtensionController = extensionController
+        if let markdownHandler {
+            configuration.setURLSchemeHandler(markdownHandler, forURLScheme: MarkdownSchemeHandler.scheme)
+        }
         // Persistent store: cookies (claude.ai login) survive relaunches.
         configuration.websiteDataStore = .default()
         configuration.applicationNameForUserAgent = Self.safariApplicationName()
@@ -159,6 +162,14 @@ final class WebViewModel: NSObject {
         return reached
     }
 
+    /// Scrolls the doc to the element with this id (Markdown headings).
+    func scrollToElement(id: String) async {
+        _ = try? await webView.callAsyncJavaScript(
+            "const el = document.getElementById(id); if (el) { el.scrollIntoView({ block: 'start' }); } return !!el;",
+            arguments: ["id": id], in: docFrame, contentWorld: Self.contentWorld
+        )
+    }
+
     /// Finds, scrolls to, and selects `text` in the doc frame. Returns whether it was found.
     @discardableResult
     func find(_ text: String) async -> Bool {
@@ -232,7 +243,7 @@ extension WebViewModel: WKNavigationDelegate {
             NSWorkspace.shared.open(url)
             return .cancel
         }
-        if let scheme = url.scheme?.lowercased(), !["http", "https", "about", "blob", "data"].contains(scheme) {
+        if let scheme = url.scheme?.lowercased(), !["http", "https", "about", "blob", "data", MarkdownSchemeHandler.scheme, "webkit-extension"].contains(scheme) {
             NSWorkspace.shared.open(url)
             return .cancel
         }

@@ -40,6 +40,12 @@ struct SidebarView: View {
             }
         }
         .listStyle(.sidebar)
+        .dropDestination(for: URL.self) { urls, _ in
+            let files = urls.filter(MarkdownSchemeHandler.isMarkdownFile)
+            guard !files.isEmpty else { return false }
+            model.addMarkdownFiles(files)
+            return true
+        }
         .safeAreaInset(edge: .bottom) { footer }
         .alert(settings.t("sidebar.rename.title"), isPresented: renameBinding, presenting: renaming) { doc in
             TextField(doc.pageTitle.isEmpty ? doc.url.absoluteString : doc.pageTitle, text: $renameText)
@@ -76,10 +82,10 @@ struct SidebarView: View {
                 }
             }
         } icon: {
-            Image(systemName: "doc.text")
+            Image(systemName: doc.isLocalFile ? "doc.richtext" : "doc.text")
         }
         .padding(.vertical, 2)
-        .help(doc.url.absoluteString)
+        .help(doc.filePath ?? doc.url.absoluteString)
     }
 
     @ViewBuilder
@@ -88,11 +94,17 @@ struct SidebarView: View {
             renameText = doc.customName ?? doc.displayName
             renaming = doc
         }
-        Button(settings.t("sidebar.copyLink")) {
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString(doc.url.absoluteString, forType: .string)
+        if doc.isLocalFile {
+            Button(settings.t("sidebar.showInFinder")) { model.showInFinder(doc) }
+            Button(settings.t("markdown.folder.menu")) { model.grantFolderAccess(for: doc) }
+            Button(settings.t("markdown.locate.menu")) { model.relocateFile(for: doc) }
+        } else {
+            Button(settings.t("sidebar.copyLink")) {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(doc.url.absoluteString, forType: .string)
+            }
+            Button(settings.t("sidebar.openInBrowser")) { NSWorkspace.shared.open(doc.url) }
         }
-        Button(settings.t("sidebar.openInBrowser")) { NSWorkspace.shared.open(doc.url) }
         Divider()
         Button(settings.t("sidebar.delete"), role: .destructive) { deleting = doc }
     }
@@ -101,6 +113,7 @@ struct SidebarView: View {
         HStack {
             Menu {
                 Button(settings.t("sidebar.addLinks")) { showAddLinks = true }
+                Button(settings.t("markdown.open.menu")) { model.chooseMarkdownFiles() }
                 Button(settings.t("sidebar.import")) { showImport = true }
             } label: {
                 Label(settings.t("sidebar.add"), systemImage: "plus")

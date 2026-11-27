@@ -10,6 +10,13 @@ struct DocItem: Codable, Identifiable, Equatable {
     var customName: String?
     var addedAt = Date()
     var lastOpenedAt: Date?
+    /// Local Markdown docs: security-scoped bookmark to the file, and its path for display.
+    var fileBookmark: Data?
+    var filePath: String?
+    /// Optional bookmark to the file's folder, so relative images can load.
+    var folderBookmark: Data?
+
+    var isLocalFile: Bool { url.scheme == MarkdownSchemeHandler.scheme }
 
     var displayName: String {
         if let customName, !customName.isEmpty { return customName }
@@ -110,6 +117,88 @@ final class LibraryStore {
             added += 1
         }
         return added
+    }
+
+    /// Adds a local Markdown file (or returns the existing doc for the same path).
+    @discardableResult
+    func addLocalFile(_ fileURL: URL) -> DocItem? {
+        let path = fileURL.standardizedFileURL.path
+        if let existing = docs.first(where: { $0.filePath == path }) { return existing }
+        guard let bookmark = try? fileURL.bookmarkData(
+            options: [.withSecurityScope, .securityScopeAllowOnlyReadAccess],
+            includingResourceValuesForKeys: nil, relativeTo: nil
+        ) else { return nil }
+        let id = UUID()
+        let item = DocItem(
+            id: id, url: MarkdownSchemeHandler.url(for: id),
+            pageTitle: fileURL.deletingPathExtension().lastPathComponent,
+            fileBookmark: bookmark, filePath: path
+        )
+        docs.insert(item, at: 0)
+        scheduleSave()
+        return item
+    }
+
+    /// Points a local doc at a (moved or re-selected) file.
+    func relocate(_ id: UUID, to fileURL: URL) {
+        guard let index = docs.firstIndex(where: { $0.id == id }),
+              let bookmark = try? fileURL.bookmarkData(
+                options: [.withSecurityScope, .securityScopeAllowOnlyReadAccess],
+                includingResourceValuesForKeys: nil, relativeTo: nil
+              ) else { return }
+        docs[index].fileBookmark = bookmark
+        docs[index].filePath = fileURL.standardizedFileURL.path
+        scheduleSave()
+    }
+
+    func setFolderBookmark(_ folderURL: URL, for id: UUID) {
+        guard let index = docs.firstIndex(where: { $0.id == id }),
+              let bookmark = try? folderURL.bookmarkData(
+                options: [.withSecurityScope, .securityScopeAllowOnlyReadAccess],
+                includingResourceValuesForKeys: nil, relativeTo: nil
+              ) else { return }
+        docs[index].folderBookmark = bookmark
+        scheduleSave()
+    }
+
+    /// Resolves a bookmark and starts security-scoped access (kept for the app's lifetime).
+    @ObservationIgnored private var accessedURLs: [Data: URL] = [:]
+
+    func resolveFile(for id: UUID) -> URL? {
+        guard let bookmark = doc(id: id)?.fileBookmark else { return nil }
+        return resolve(bookmark) { [weak self] fresh in self?.replaceBookmark(fresh, for: id, folder: false) }
+    }
+
+    func resolveFolder(for id: UUID) -> URL? {
+        guard let bookmark = doc(id: id)?.folderBookmark else { return nil }
+        return resolve(bookmark) { [weak self] fresh in self?.replaceBookmark(fresh, for: id, folder: true) }
+    }
+
+    private func resolve(_ bookmark: Data, refresh: (Data) -> Void) -> URL? {
+        if let url = accessedURLs[bookmark] { return url }
+        var stale = false
+        guard let url = try? URL(
+            resolvingBookmarkData: bookmark, options: .withSecurityScope, relativeTo: nil, bookmarkDataIsStale: &stale
+        ), url.startAccessingSecurityScopedResource() else { return nil }
+        guard FileManager.default.isReadableFile(atPath: url.path) else {
+            url.stopAccessingSecurityScopedResource()
+            return nil
+        }
+        accessedURLs[bookmark] = url
+        if stale, let fresh = try? url.bookmarkData(
+            options: [.withSecurityScope, .securityScopeAllowOnlyReadAccess],
+            includingResourceValuesForKeys: nil, relativeTo: nil
+        ) {
+            accessedURLs[fresh] = url
+            refresh(fresh)
+        }
+        return url
+    }
+
+    private func replaceBookmark(_ bookmark: Data, for id: UUID, folder: Bool) {
+        guard let index = docs.firstIndex(where: { $0.id == id }) else { return }
+        if folder { docs[index].folderBookmark = bookmark } else { docs[index].fileBookmark = bookmark }
+        scheduleSave()
     }
 
     func setPageTitle(_ title: String, for id: UUID) {

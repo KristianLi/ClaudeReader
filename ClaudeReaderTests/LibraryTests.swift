@@ -36,14 +36,14 @@ final class LinkParserTests: XCTestCase {
 
 @MainActor
 final class LibraryStoreTests: XCTestCase {
-    private var directory: URL!
+    nonisolated(unsafe) private var directory: URL!
 
-    override func setUp() {
+    override nonisolated func setUp() {
         super.setUp()
         directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     }
 
-    override func tearDown() {
+    override nonisolated func tearDown() {
         try? FileManager.default.removeItem(at: directory)
         super.tearDown()
     }

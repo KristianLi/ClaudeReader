@@ -130,3 +130,19 @@
 "settings.eudic.lookupStyle" = "“Open in Eudic” shows";
 "settings.eudic.lookupStyle.main" = "Main window";
 "settings.eudic.lookupStyle.popup" = "Small popup (LightPeek)";
+
+/* Local Markdown */
+"markdown.open.menu" = "Open Markdown File…";
+"markdown.open.message" = "Choose Markdown files to add to the library. They are read from where they are; nothing is copied.";
+"markdown.locate.menu" = "Locate File…";
+"markdown.locate.message" = "Choose the moved or renamed Markdown file.";
+"markdown.folder.menu" = "Allow Images from Folder…";
+"markdown.folder.prompt" = "Allow";
+"markdown.folder.message" = "To show images referenced by this file, allow ClaudeReader to read its folder.";
+"markdown.contents" = "Contents";
+"markdown.contents.empty" = "This document has no headings.";
+"markdown.error.title" = "Can't open this file";
+"markdown.error.notFound" = "This document is not in the library.";
+"markdown.error.fileMissing" = "The Markdown file can't be found. It may have been moved, renamed, or deleted.";
+"markdown.error.unreadable" = "The file could not be read.";
+"sidebar.showInFinder" = "Show in Finder";

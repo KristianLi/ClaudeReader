@@ -11,6 +11,7 @@ struct MainView: View {
 
     @State private var linkText = ""
     @State private var confirmLogout = false
+    @State private var showContents = false
     @FocusState private var linkFieldFocused: Bool
 
     var body: some View {
@@ -79,6 +80,15 @@ struct MainView: View {
             Button { model.web.reload() } label: {
                 Label(settings.t("command.reload"), systemImage: "arrow.clockwise")
             }
+            if model.currentDoc?.isLocalFile == true {
+                Button { showContents.toggle() } label: {
+                    Label(settings.t("markdown.contents"), systemImage: "list.bullet.indent")
+                }
+                .help(settings.t("markdown.contents"))
+                .popover(isPresented: $showContents, arrowEdge: .bottom) {
+                    ContentsPopover { showContents = false }
+                }
+            }
             Menu {
                 Button(settings.t("account.login")) { model.web.openLogin() }
                 Button(settings.t("account.logout"), role: .destructive) { confirmLogout = true }
@@ -128,6 +138,14 @@ struct DocumentArea: View {
         VStack(spacing: 0) {
             if model.web.isOnLoginPage {
                 Banner(systemImage: "envelope", tint: .blue, text: settings.t("account.googleHint"))
+            }
+            if model.isCurrentFileMissing, let doc = model.currentDoc {
+                HStack {
+                    Banner(systemImage: "questionmark.folder", tint: .orange, text: settings.t("markdown.error.fileMissing"))
+                    Button(settings.t("markdown.locate.menu")) { model.relocateFile(for: doc) }
+                        .padding(.trailing, 12)
+                }
+                .background(Color.orange.opacity(0.12))
             }
             if let error = model.linkError ?? model.web.lastError {
                 Banner(systemImage: "exclamationmark.triangle", tint: .orange, text: error)

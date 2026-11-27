@@ -35,6 +35,8 @@ struct ReaderCommands: Commands {
         CommandGroup(after: .newItem) {
             Button(settings.t("command.openLink")) { model.focusLinkFieldToken += 1 }
                 .keyboardShortcut("l", modifiers: .command)
+            Button(settings.t("markdown.open.menu")) { model.chooseMarkdownFiles() }
+                .keyboardShortcut("o", modifiers: .command)
         }
         CommandMenu(settings.t("menu.document")) {
             Button(settings.t("command.reload")) { model.web.reload() }

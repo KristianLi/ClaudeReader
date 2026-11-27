@@ -31,6 +31,7 @@ final class ReaderModel {
     static let shared = ReaderModel()
 
     let extensions = ExtensionHost()
+    let markdown = MarkdownSchemeHandler()
     let web: WebViewModel
     let translator = Translator()
     let library: LibraryStore
@@ -39,6 +40,9 @@ final class ReaderModel {
     var linkError: String?
     /// Incremented by the "Open Link…" command to focus the link field.
     var focusLinkFieldToken = 0
+
+    /// Headings of rendered Markdown docs, for the Contents popover.
+    private(set) var headings: [UUID: [MarkdownHeading]] = [:]
 
     @ObservationIgnored private var lookupTask: Task<Void, Never>?
     /// Doc whose scroll position is being recorded. Recording starts only after
@@ -53,7 +57,7 @@ final class ReaderModel {
     }
 
     private init() {
-        web = WebViewModel(extensionController: extensions.controller)
+        web = WebViewModel(extensionController: extensions.controller, markdownHandler: markdown)
         // Developer convenience: `-useTemporaryLibrary YES` keeps test runs out of the real library.
         if UserDefaults.standard.bool(forKey: "useTemporaryLibrary") {
             library = LibraryStore(directory: FileManager.default.temporaryDirectory
@@ -75,6 +79,9 @@ final class ReaderModel {
         ) { [library] _ in
             MainActor.assumeIsolated { library.flush() }
         }
+        markdown.resolveFile = { [weak self] id in self?.library.resolveFile(for: id) }
+        markdown.resolveFolder = { [weak self] id in self?.library.resolveFolder(for: id) }
+        markdown.onRendered = { [weak self] id, headings in self?.headings[id] = headings }
         extensions.attach(webView: web.webView)
         web.onNavigationChange = { [weak self] in
             self?.extensions.tabDidChange()
@@ -84,9 +91,11 @@ final class ReaderModel {
             Task { await extensions.load() }
         }
 
-        // Developer convenience: `ClaudeReader -openURL <link>` opens a link at launch.
+        // Developer convenience: `-openURL <link>` or `-openMarkdown <path>` opens it at launch.
         if let link = UserDefaults.standard.string(forKey: "openURL") {
             open(link: link)
+        } else if let path = UserDefaults.standard.string(forKey: "openMarkdown") {
+            addMarkdownFiles([URL(fileURLWithPath: path)])
         } else if let last = library.doc(id: library.lastOpenedDocID) {
             open(last)
         }
@@ -114,6 +123,67 @@ final class ReaderModel {
         scrollTrackingDocID = nil
         library.markOpened(doc.id)
         web.load(doc.url)
+    }
+
+    // MARK: Local Markdown
+
+    var currentHeadings: [MarkdownHeading] {
+        guard let doc = currentDoc, doc.isLocalFile else { return [] }
+        return headings[doc.id] ?? []
+    }
+
+    /// True when the open doc is a local file that can no longer be read.
+    var isCurrentFileMissing: Bool {
+        guard let doc = currentDoc, doc.isLocalFile else { return false }
+        return library.resolveFile(for: doc.id) == nil
+    }
+
+    /// Adds Markdown files to the library and opens the first one.
+    func addMarkdownFiles(_ urls: [URL]) {
+        let docs = urls.filter(MarkdownSchemeHandler.isMarkdownFile).reversed().compactMap(library.addLocalFile)
+        if let first = docs.last { open(first) }
+    }
+
+    func chooseMarkdownFiles() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.init(filenameExtension: "md")!, .init(filenameExtension: "markdown")!]
+        panel.allowsMultipleSelection = true
+        panel.canChooseDirectories = false
+        panel.message = L10n.string("markdown.open.message")
+        guard panel.runModal() == .OK else { return }
+        addMarkdownFiles(panel.urls)
+    }
+
+    func relocateFile(for doc: DocItem) {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.init(filenameExtension: "md")!, .init(filenameExtension: "markdown")!]
+        panel.message = L10n.string("markdown.locate.message")
+        if let path = doc.filePath { panel.directoryURL = URL(fileURLWithPath: path).deletingLastPathComponent() }
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        library.relocate(doc.id, to: url)
+        open(doc)
+    }
+
+    /// Lets relative images load by granting read access to the file's folder.
+    func grantFolderAccess(for doc: DocItem) {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.prompt = L10n.string("markdown.folder.prompt")
+        panel.message = L10n.string("markdown.folder.message")
+        if let path = doc.filePath { panel.directoryURL = URL(fileURLWithPath: path).deletingLastPathComponent() }
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        library.setFolderBookmark(url, for: doc.id)
+        if currentDoc?.id == doc.id { web.reload() }
+    }
+
+    func showInFinder(_ doc: DocItem) {
+        guard let path = doc.filePath else { return }
+        NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
+    }
+
+    func scrollToHeading(_ heading: MarkdownHeading) {
+        Task { await web.scrollToElement(id: heading.id) }
     }
 
     // MARK: Eudic
@@ -239,7 +309,7 @@ final class ReaderModel {
             utf16Offset: payload.offset, utf16Length: payload.length
         )
         guard !sentence.isEmpty else { return }
-        log.debug("Selection from \(payload.frameHost, privacy: .public): \(sentence.count) chars")
+        log.info("Selection from \(payload.frameHost, privacy: .public): \(sentence.count) chars")
 
         var word: String?
         var definition: String?

@@ -130,3 +130,19 @@
 "settings.eudic.lookupStyle" = "“在欧路中查看”打开";
 "settings.eudic.lookupStyle.main" = "主窗口";
 "settings.eudic.lookupStyle.popup" = "小窗口（LightPeek）";
+
+/* 本地 Markdown */
+"markdown.open.menu" = "打开 Markdown 文件…";
+"markdown.open.message" = "选择要加入文档库的 Markdown 文件。文件留在原处读取，不会被复制。";
+"markdown.locate.menu" = "重新定位文件…";
+"markdown.locate.message" = "请选择移动或改名后的 Markdown 文件。";
+"markdown.folder.menu" = "允许显示文件夹中的图片…";
+"markdown.folder.prompt" = "允许";
+"markdown.folder.message" = "要显示这个文件引用的图片，请允许 ClaudeReader 读取它所在的文件夹。";
+"markdown.contents" = "目录";
+"markdown.contents.empty" = "这篇文档没有标题。";
+"markdown.error.title" = "无法打开此文件";
+"markdown.error.notFound" = "这篇文档不在文档库中。";
+"markdown.error.fileMissing" = "找不到这个 Markdown 文件，可能已被移动、改名或删除。";
+"markdown.error.unreadable" = "无法读取该文件。";
+"sidebar.showInFinder" = "在访达中显示";
