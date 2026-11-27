@@ -30,7 +30,8 @@ final class ReaderModel {
     /// One instance per app: SwiftUI may evaluate `App.init` more than once.
     static let shared = ReaderModel()
 
-    let web = WebViewModel()
+    let extensions = ExtensionHost()
+    let web: WebViewModel
     let translator = Translator()
     let library: LibraryStore
 
@@ -52,6 +53,7 @@ final class ReaderModel {
     }
 
     private init() {
+        web = WebViewModel(extensionController: extensions.controller)
         // Developer convenience: `-useTemporaryLibrary YES` keeps test runs out of the real library.
         if UserDefaults.standard.bool(forKey: "useTemporaryLibrary") {
             library = LibraryStore(directory: FileManager.default.temporaryDirectory
@@ -73,7 +75,14 @@ final class ReaderModel {
         ) { [library] _ in
             MainActor.assumeIsolated { library.flush() }
         }
+        extensions.attach(webView: web.webView)
+        web.onNavigationChange = { [weak self] in
+            self?.extensions.tabDidChange()
+        }
         Task { await translator.refreshStatus() }
+        if UserDefaults.standard.object(forKey: "eudicExtensionEnabled") as? Bool ?? true {
+            Task { await extensions.load() }
+        }
 
         // Developer convenience: `ClaudeReader -openURL <link>` opens a link at launch.
         if let link = UserDefaults.standard.string(forKey: "openURL") {
@@ -105,6 +114,43 @@ final class ReaderModel {
         scrollTrackingDocID = nil
         library.markOpened(doc.id)
         web.load(doc.url)
+    }
+
+    // MARK: Eudic
+
+    static let eudicLoginURL = URL(string: "https://dict.eudic.net/account/login")!
+
+    /// Looks the word up in the Eudic app (`eudic://dict/…`, or its small popup window `eudic://lp-dict/…`).
+    func openInEudic(_ word: String) {
+        guard let url = Self.eudicLookupURL(for: word, style: UserDefaults.standard.string(forKey: "eudicLookupStyle")) else { return }
+        NSWorkspace.shared.open(url)
+    }
+
+    nonisolated static func eudicLookupURL(for word: String, style: String?) -> URL? {
+        let term = word.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !term.isEmpty else { return nil }
+        var allowed = CharacterSet.urlPathAllowed
+        allowed.remove(charactersIn: "/?#")
+        guard let encoded = term.addingPercentEncoding(withAllowedCharacters: allowed) else { return nil }
+        let path = style == "lp-dict" ? "lp-dict" : "dict"
+        return URL(string: "eudic://\(path)/\(encoded)")
+    }
+
+    func openEudicLogin() {
+        web.load(Self.eudicLoginURL)
+    }
+
+    func setEudicExtensionEnabled(_ enabled: Bool) {
+        UserDefaults.standard.set(enabled, forKey: "eudicExtensionEnabled")
+        Task {
+            await extensions.setEnabled(enabled)
+            // Content scripts attach on navigation; reload so the change shows now.
+            if web.currentURL != nil { web.reload() }
+        }
+    }
+
+    var isEudicExtensionEnabled: Bool {
+        UserDefaults.standard.object(forKey: "eudicExtensionEnabled") as? Bool ?? true
     }
 
     func deleteDoc(_ doc: DocItem) {

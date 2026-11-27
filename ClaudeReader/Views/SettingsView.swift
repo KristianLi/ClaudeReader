@@ -4,6 +4,7 @@ import SwiftUI
 struct SettingsView: View {
     @Environment(ReaderModel.self) private var model
     @Environment(AppSettings.self) private var settings
+    @AppStorage("eudicLookupStyle") private var eudicLookupStyle = "dict"
 
     var body: some View {
         @Bindable var settings = settings
@@ -32,6 +33,32 @@ struct SettingsView: View {
                 }
             }
 
+            if ExtensionHost.isEudicInstalled {
+                Section(settings.t("settings.eudic")) {
+                    Toggle(settings.t("settings.eudic.extension"), isOn: Binding(
+                        get: { model.isEudicExtensionEnabled && model.extensions.status != .disabled },
+                        set: { model.setEudicExtensionEnabled($0) }
+                    ))
+                    LabeledContent(settings.t("settings.eudic.status")) {
+                        Text(extensionStatusText).foregroundStyle(.secondary)
+                    }
+                    Text(settings.t("settings.eudic.extension.note"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack {
+                        Button(settings.t("account.eudicLogin")) { model.openEudicLogin() }
+                        if let options = model.extensions.optionsPageURL {
+                            Button(settings.t("settings.eudic.options")) { model.web.load(options) }
+                        }
+                    }
+                    Picker(settings.t("settings.eudic.lookupStyle"), selection: $eudicLookupStyle) {
+                        Text(settings.t("settings.eudic.lookupStyle.main")).tag("dict")
+                        Text(settings.t("settings.eudic.lookupStyle.popup")).tag("lp-dict")
+                    }
+                }
+            }
+
             Section(settings.t("settings.dictionary")) {
                 Text(settings.t("settings.dictionary.hint"))
                     .font(.callout)
@@ -52,6 +79,16 @@ struct SettingsView: View {
         case .installed: settings.t("settings.translation.status.installed")
         case .needsDownload: settings.t("settings.translation.status.needsDownload")
         case .unsupported: settings.t("settings.translation.status.unsupported")
+        }
+    }
+
+    private var extensionStatusText: String {
+        switch model.extensions.status {
+        case .disabled: settings.t("settings.eudic.status.disabled")
+        case .notInstalled: settings.t("settings.eudic.status.notInstalled")
+        case .loading: settings.t("settings.eudic.status.loading")
+        case .loaded: settings.t("settings.eudic.status.loaded")
+        case .failed(let message): settings.t("settings.eudic.status.failed", message)
         }
     }
 

@@ -14,7 +14,7 @@ struct SidebarView: View {
     @State private var showImport = false
 
     var body: some View {
-        List(selection: selection) {
+        List {
             Section(settings.t("sidebar.section.library")) {
                 if model.library.docs.isEmpty {
                     Text(settings.t("sidebar.empty"))
@@ -23,7 +23,15 @@ struct SidebarView: View {
                 }
                 ForEach(model.library.docs) { doc in
                     row(for: doc)
-                        .tag(doc.id)
+                        .contentShape(.rect)
+                        // Open on click rather than via List selection, which SwiftUI
+                        // can also change on its own when rows update.
+                        .onTapGesture { if doc.id != model.currentDoc?.id { model.open(doc) } }
+                        .listRowBackground(
+                            doc.id == model.currentDoc?.id
+                                ? RoundedRectangle(cornerRadius: 6).fill(Color.accentColor.opacity(0.18)).padding(.horizontal, 6)
+                                : nil
+                        )
                         .contextMenu { contextMenu(for: doc) }
                 }
                 .onMove { source, destination in
@@ -108,18 +116,6 @@ struct SidebarView: View {
     }
 
     // MARK: Bindings
-
-    /// Selecting a row opens that doc; the selection follows the open doc.
-    private var selection: Binding<UUID?> {
-        Binding(
-            get: { model.currentDoc?.id },
-            set: { id in
-                if let doc = model.library.doc(id: id), doc.id != model.currentDoc?.id {
-                    model.open(doc)
-                }
-            }
-        )
-    }
 
     private var renameBinding: Binding<Bool> {
         Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })

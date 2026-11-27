@@ -111,3 +111,22 @@
 "saved.empty" = "选中文字后点“收藏”，单词和句子会保存在这里。内容只存在本机，不会修改文档。";
 "saved.find" = "在文档中定位";
 "saved.delete" = "删除";
+
+/* 欧路 */
+"account.eudicLogin" = "登录欧路";
+"extension.button.help" = "欧路插件：翻译设置与工具";
+"eudic.open" = "在欧路中查看";
+"eudic.open.help" = "在欧路词典 App 中查这个词";
+"settings.eudic" = "欧路";
+"settings.eudic.extension" = "运行欧路浏览器插件（实验性）";
+"settings.eudic.extension.note" = "使用你已安装的欧路 App 自带的 Safari 插件，让它的翻译功能（多种引擎、AI 上下文翻译、段落翻译）在阅读器中可用。需要在阅读器内登录一次欧路。依赖欧路桌面 App 的功能不可用；欧路更新后可能失效；插件会在页面上添加自己的浮层。";
+"settings.eudic.status" = "状态";
+"settings.eudic.status.disabled" = "已关闭";
+"settings.eudic.status.notInstalled" = "未找到欧路的 Safari 插件";
+"settings.eudic.status.loading" = "正在加载…";
+"settings.eudic.status.loaded" = "运行中";
+"settings.eudic.status.failed" = "失败：%@";
+"settings.eudic.options" = "插件设置";
+"settings.eudic.lookupStyle" = "“在欧路中查看”打开";
+"settings.eudic.lookupStyle.main" = "主窗口";
+"settings.eudic.lookupStyle.popup" = "小窗口（LightPeek）";

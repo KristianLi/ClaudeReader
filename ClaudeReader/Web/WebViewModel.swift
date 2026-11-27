@@ -32,6 +32,8 @@ final class WebViewModel: NSObject {
     private(set) var canGoForward = false
     private(set) var lastError: String?
 
+    /// Called after each navigation commits or finishes (used to update the extension's tab).
+    @ObservationIgnored var onNavigationChange: (() -> Void)?
     /// Called on the main actor whenever the user selects text in any frame.
     @ObservationIgnored var onSelection: ((SelectionPayload) -> Void)?
     /// The doc frame finished loading (claude.ai content iframe, or the page itself).
@@ -51,8 +53,10 @@ final class WebViewModel: NSObject {
 
     @ObservationIgnored private var observations: [NSKeyValueObservation] = []
 
-    override init() {
+    /// - Parameter extensionController: hosts browser extensions (Eudic) in this web view.
+    init(extensionController: WKWebExtensionController? = nil) {
         let configuration = WKWebViewConfiguration()
+        configuration.webExtensionController = extensionController
         // Persistent store: cookies (claude.ai login) survive relaunches.
         configuration.websiteDataStore = .default()
         configuration.applicationNameForUserAgent = Self.safariApplicationName()
@@ -245,6 +249,14 @@ extension WebViewModel: WKNavigationDelegate {
 
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
         lastError = nil
+    }
+
+    func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        onNavigationChange?()
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        onNavigationChange?()
     }
 
     private func record(_ error: Error) {

@@ -111,3 +111,22 @@
 "saved.empty" = "Select text and click Save to keep words and sentences here. They are stored on this Mac; the doc is not changed.";
 "saved.find" = "Find in Document";
 "saved.delete" = "Delete";
+
+/* Eudic */
+"account.eudicLogin" = "Log in to Eudic";
+"extension.button.help" = "Eudic extension: translation settings and tools";
+"eudic.open" = "Open in Eudic";
+"eudic.open.help" = "Look this word up in the Eudic app";
+"settings.eudic" = "Eudic";
+"settings.eudic.extension" = "Run the Eudic browser extension (experimental)";
+"settings.eudic.extension.note" = "Uses the Safari extension that comes with your installed Eudic app, so its translation features (engines, AI context translation, paragraph translation) work in the reader. Log in to Eudic once inside the reader. Features that need the Eudic desktop app are unavailable, it may stop working after Eudic updates, and its overlays are added to the page.";
+"settings.eudic.status" = "Status";
+"settings.eudic.status.disabled" = "Off";
+"settings.eudic.status.notInstalled" = "Eudic's Safari extension was not found";
+"settings.eudic.status.loading" = "Loading…";
+"settings.eudic.status.loaded" = "Running";
+"settings.eudic.status.failed" = "Failed: %@";
+"settings.eudic.options" = "Extension Settings";
+"settings.eudic.lookupStyle" = "“Open in Eudic” shows";
+"settings.eudic.lookupStyle.main" = "Main window";
+"settings.eudic.lookupStyle.popup" = "Small popup (LightPeek)";

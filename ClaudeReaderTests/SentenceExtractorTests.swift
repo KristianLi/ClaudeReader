@@ -72,3 +72,12 @@ final class SentenceExtractorTests: XCTestCase {
         XCTAssertNil(ReaderModel.normalizedURL(from: "not a link"))
     }
 }
+
+final class EudicLookupURLTests: XCTestCase {
+    func testLookupURLs() {
+        XCTAssertEqual(ReaderModel.eudicLookupURL(for: " commit ", style: nil)?.absoluteString, "eudic://dict/commit")
+        XCTAssertEqual(ReaderModel.eudicLookupURL(for: "well known", style: "lp-dict")?.absoluteString, "eudic://lp-dict/well%20known")
+        XCTAssertEqual(ReaderModel.eudicLookupURL(for: "a/b?c", style: "dict")?.absoluteString, "eudic://dict/a%2Fb%3Fc")
+        XCTAssertNil(ReaderModel.eudicLookupURL(for: "  ", style: nil))
+    }
+}
