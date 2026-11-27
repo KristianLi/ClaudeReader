@@ -33,6 +33,8 @@ final class ExtensionHost: NSObject {
 
     @ObservationIgnored let window = ReaderExtensionWindow()
     @ObservationIgnored let tab = ReaderExtensionTab()
+    /// Windows the extension opened with `windows.create` (e.g. Eudic's login window).
+    @ObservationIgnored private var popupWindows: [ExtensionPopupWindow] = []
 
     override init() {
         let configuration = WKWebExtensionController.Configuration(identifier: Self.controllerID)
@@ -127,6 +129,8 @@ final class ExtensionHost: NSObject {
     /// Toolbar button: runs the extension's action (normally opens its popup).
     func performAction() {
         guard let context else { return }
+        // A toolbar click is a user gesture: grants activeTab access, as in Safari.
+        context.userGesturePerformed(in: tab)
         context.performAction(for: tab)
     }
 
@@ -147,13 +151,39 @@ extension ExtensionHost: WKWebExtensionControllerDelegate {
     func webExtensionController(
         _ controller: WKWebExtensionController, openWindowsFor extensionContext: WKWebExtensionContext
     ) -> [any WKWebExtensionWindow] {
-        [window]
+        [window] + popupWindows
     }
 
     func webExtensionController(
         _ controller: WKWebExtensionController, focusedWindowFor extensionContext: WKWebExtensionContext
     ) -> (any WKWebExtensionWindow)? {
         window
+    }
+
+    /// `windows.create`: opens a real window whose tab belongs to this controller.
+    func webExtensionController(
+        _ controller: WKWebExtensionController,
+        openNewWindowUsing configuration: WKWebExtension.WindowConfiguration,
+        for extensionContext: WKWebExtensionContext,
+        completionHandler: @escaping ((any WKWebExtensionWindow)?, (any Error)?) -> Void
+    ) {
+        let popup = ExtensionPopupWindow(
+            controller: controller, frame: configuration.frame, url: configuration.tabURLs.first,
+            isPopup: configuration.windowType == .popup
+        )
+        popup.onClose = { [weak self, weak popup] in
+            guard let self, let popup else { return }
+            popupWindows.removeAll { $0 === popup }
+            controller.didCloseTab(popup.popupTab, windowIsClosing: true)
+            controller.didCloseWindow(popup)
+            controller.didFocusWindow(window)
+        }
+        popupWindows.append(popup)
+        controller.didOpenWindow(popup)
+        controller.didOpenTab(popup.popupTab)
+        if configuration.shouldBeFocused { controller.didFocusWindow(popup) }
+        popup.show()
+        completionHandler(popup, nil)
     }
 
     func webExtensionController(
@@ -170,6 +200,7 @@ extension ExtensionHost: WKWebExtensionControllerDelegate {
         let bounds = webView.bounds
         let anchor = CGRect(x: bounds.maxX - 60, y: bounds.maxY - 2, width: 40, height: 2)
         popover.behavior = .transient
+        context.userGesturePerformed(in: tab)
         popover.show(relativeTo: anchor, of: webView, preferredEdge: .minY)
         completionHandler(nil)
     }
@@ -247,6 +278,65 @@ extension ExtensionHost: WKWebExtensionControllerDelegate {
 
 // MARK: - Window and tab adapters
 
+/// A window opened by the extension (`windows.create`), with a single tab.
+final class ExtensionPopupWindow: NSObject, WKWebExtensionWindow, NSWindowDelegate {
+    let popupTab = ReaderExtensionTab()
+    private let nsWindow: NSWindow
+    private let webView: WKWebView
+    private let isPopup: Bool
+    var onClose: (() -> Void)?
+
+    init(controller: WKWebExtensionController, frame: CGRect, url: URL?, isPopup: Bool) {
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = .default()
+        configuration.webExtensionController = controller
+        configuration.applicationNameForUserAgent = WebViewModel.safariApplicationName()
+        webView = WKWebView(frame: .zero, configuration: configuration)
+        self.isPopup = isPopup
+        let size = CGSize(width: frame.width > 100 ? frame.width : 480, height: frame.height > 100 ? frame.height : 640)
+        nsWindow = NSWindow(
+            contentRect: CGRect(origin: .zero, size: size),
+            styleMask: [.titled, .closable, .resizable, .miniaturizable], backing: .buffered, defer: false
+        )
+        super.init()
+        nsWindow.isReleasedWhenClosed = false
+        nsWindow.contentView = webView
+        nsWindow.delegate = self
+        nsWindow.title = "Eudic"
+        popupTab.webView = webView
+        popupTab.popupWindow = self
+        if let url { webView.load(URLRequest(url: url)) }
+    }
+
+    func show() {
+        nsWindow.center()
+        nsWindow.makeKeyAndOrderFront(nil)
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        onClose?()
+        onClose = nil
+    }
+
+    func tabs(for context: WKWebExtensionContext) -> [any WKWebExtensionTab] { [popupTab] }
+    func activeTab(for context: WKWebExtensionContext) -> (any WKWebExtensionTab)? { popupTab }
+    func windowType(for context: WKWebExtensionContext) -> WKWebExtension.WindowType { isPopup ? .popup : .normal }
+    func windowState(for context: WKWebExtensionContext) -> WKWebExtension.WindowState { .normal }
+    func isPrivate(for context: WKWebExtensionContext) -> Bool { false }
+    func frame(for context: WKWebExtensionContext) -> CGRect { nsWindow.frame }
+    func screenFrame(for context: WKWebExtensionContext) -> CGRect { nsWindow.screen?.frame ?? NSScreen.main?.frame ?? .zero }
+
+    func focus(for context: WKWebExtensionContext, completionHandler: @escaping ((any Error)?) -> Void) {
+        nsWindow.makeKeyAndOrderFront(nil)
+        completionHandler(nil)
+    }
+
+    func close(for context: WKWebExtensionContext, completionHandler: @escaping ((any Error)?) -> Void) {
+        nsWindow.close()
+        completionHandler(nil)
+    }
+}
+
 /// The reader window as the extension sees it.
 final class ReaderExtensionWindow: NSObject, WKWebExtensionWindow {
     weak var tab: ReaderExtensionTab?
@@ -276,8 +366,13 @@ final class ReaderExtensionWindow: NSObject, WKWebExtensionWindow {
 final class ReaderExtensionTab: NSObject, WKWebExtensionTab {
     weak var webView: WKWebView?
     weak var window: ReaderExtensionWindow?
+    weak var popupWindow: ExtensionPopupWindow?
 
-    func window(for context: WKWebExtensionContext) -> (any WKWebExtensionWindow)? { window }
+    func window(for context: WKWebExtensionContext) -> (any WKWebExtensionWindow)? { popupWindow ?? window }
+
+    func close(for context: WKWebExtensionContext, completionHandler: @escaping ((any Error)?) -> Void) {
+        if let popupWindow { popupWindow.close(for: context, completionHandler: completionHandler) } else { completionHandler(nil) }
+    }
 
     func indexInWindow(for context: WKWebExtensionContext) -> Int { 0 }
 

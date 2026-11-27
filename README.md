@@ -27,6 +27,7 @@ ClaudeReader's own script never changes the page's content or styles: it runs in
 - Features that need the Eudic desktop app (Safari native messaging) are unavailable; the extension logs a background error for them.
 - It depends on Eudic's extension bundle and may stop working after an Eudic update.
 - It must be enabled per Mac (it is loaded from `/Applications/Eudic.app`); it is not bundled with ClaudeReader.
+- It runs on web pages (Claude Docs) only, not on local Markdown pages; there its popup says the page doesn't allow extensions. ClaudeReader's own translation panel works on both.
 
 ## Requirements
 
@@ -113,6 +114,7 @@ ClaudeReader 自己的脚本不会修改页面内容和样式：它运行在独�
 - 依赖欧路桌面 App 的功能（Safari 原生消息）不可用，插件后台会为此记录错误。
 - 依赖欧路的插件包，欧路更新后可能失效。
 - 插件从 `/Applications/Eudic.app` 加载，不随 ClaudeReader 分发。
+- 它只在网页（Claude Doc）上运行，不支持本地 Markdown 页面，在那里它的面板会提示"当前页面不允许使用扩展"。ClaudeReader 自带的翻译面板两种页面都能用。
 
 ## 系统要求
 
