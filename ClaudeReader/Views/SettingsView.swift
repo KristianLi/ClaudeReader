@@ -49,7 +49,7 @@ struct SettingsView: View {
                     HStack {
                         Button(settings.t("account.eudicLogin")) { model.openEudicLogin() }
                         if let options = model.extensions.optionsPageURL {
-                            Button(settings.t("settings.eudic.options")) { model.web.load(options) }
+                            Button(settings.t("settings.eudic.options")) { model.extensions.openWindow(url: options) }
                         }
                     }
                     Picker(settings.t("settings.eudic.lookupStyle"), selection: $eudicLookupStyle) {

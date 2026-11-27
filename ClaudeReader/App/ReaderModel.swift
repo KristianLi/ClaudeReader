@@ -188,8 +188,6 @@ final class ReaderModel {
 
     // MARK: Eudic
 
-    static let eudicLoginURL = URL(string: "https://dict.eudic.net/account/login")!
-
     /// Looks the word up in the Eudic app (`eudic://dict/…`, or its small popup window `eudic://lp-dict/…`).
     func openInEudic(_ word: String) {
         guard let url = Self.eudicLookupURL(for: word, style: UserDefaults.standard.string(forKey: "eudicLookupStyle")) else { return }
@@ -206,8 +204,9 @@ final class ReaderModel {
         return URL(string: "eudic://\(path)/\(encoded)")
     }
 
+    /// Eudic website login in a small window; the session cookie it sets is shared with the extension.
     func openEudicLogin() {
-        web.load(Self.eudicLoginURL)
+        extensions.openLoginWindow()
     }
 
     func setEudicExtensionEnabled(_ enabled: Bool) {

@@ -35,6 +35,7 @@ final class ExtensionHost: NSObject {
     @ObservationIgnored let tab = ReaderExtensionTab()
     /// Windows the extension opened with `windows.create` (e.g. Eudic's login window).
     @ObservationIgnored private var popupWindows: [ExtensionPopupWindow] = []
+    @ObservationIgnored private let cookieObserver = EudicCookieObserver()
 
     override init() {
         let configuration = WKWebExtensionController.Configuration(identifier: Self.controllerID)
@@ -44,6 +45,8 @@ final class ExtensionHost: NSObject {
         controller.delegate = self
         window.tab = tab
         tab.window = window
+        cookieObserver.onChange = { [weak self] isLoggedIn in self?.eudicSessionDidChange(isLoggedIn: isLoggedIn) }
+        WKWebsiteDataStore.default().httpCookieStore.add(cookieObserver)
     }
 
     /// Eudic's Safari Web Extension inside the installed Eudic app, if any.
@@ -134,6 +137,50 @@ final class ExtensionHost: NSObject {
         context.performAction(for: tab)
     }
 
+    /// Opens Eudic's website login in a small window that shares the reader's cookies.
+    func openLoginWindow() {
+        if let existing = popupWindows.first(where: { $0.isEudicLogin }) {
+            existing.show()
+            return
+        }
+        _ = presentWindow(url: EudicNativeBridge.loginURL, frame: .zero, isPopup: false, focus: true)
+    }
+
+    /// Opens an extension page (e.g. its settings) in its own window.
+    func openWindow(url: URL) {
+        presentWindow(url: url, frame: .zero, isPopup: false, focus: true)
+    }
+
+    @discardableResult
+    fileprivate func presentWindow(url: URL?, frame: CGRect, isPopup: Bool, focus: Bool) -> ExtensionPopupWindow {
+        let popup = ExtensionPopupWindow(controller: controller, frame: frame, url: url, isPopup: isPopup)
+        popup.onClose = { [weak self, weak popup] in
+            guard let self, let popup else { return }
+            popupWindows.removeAll { $0 === popup }
+            if context != nil {
+                controller.didCloseTab(popup.popupTab, windowIsClosing: true)
+                controller.didCloseWindow(popup)
+                controller.didFocusWindow(window)
+            }
+        }
+        popupWindows.append(popup)
+        if context != nil {
+            controller.didOpenWindow(popup)
+            controller.didOpenTab(popup.popupTab)
+            if focus { controller.didFocusWindow(popup) }
+        }
+        popup.show()
+        return popup
+    }
+
+    /// Called when cookies change: once the Eudic session cookie exists, close login windows.
+    fileprivate func eudicSessionDidChange(isLoggedIn: Bool) {
+        guard isLoggedIn else { return }
+        for popup in popupWindows where popup.isEudicLogin && popup.hasLeftLoginPage {
+            popup.closeWindow()
+        }
+    }
+
     /// Opens the extension's options page in the reader, if it has one.
     var optionsPageURL: URL? { context?.optionsPageURL }
 
@@ -167,22 +214,11 @@ extension ExtensionHost: WKWebExtensionControllerDelegate {
         for extensionContext: WKWebExtensionContext,
         completionHandler: @escaping ((any WKWebExtensionWindow)?, (any Error)?) -> Void
     ) {
-        let popup = ExtensionPopupWindow(
-            controller: controller, frame: configuration.frame, url: configuration.tabURLs.first,
-            isPopup: configuration.windowType == .popup
+        log.info("Extension opened a window: \(configuration.tabURLs.first?.absoluteString ?? "-", privacy: .public)")
+        let popup = presentWindow(
+            url: configuration.tabURLs.first, frame: configuration.frame,
+            isPopup: configuration.windowType == .popup, focus: configuration.shouldBeFocused
         )
-        popup.onClose = { [weak self, weak popup] in
-            guard let self, let popup else { return }
-            popupWindows.removeAll { $0 === popup }
-            controller.didCloseTab(popup.popupTab, windowIsClosing: true)
-            controller.didCloseWindow(popup)
-            controller.didFocusWindow(window)
-        }
-        popupWindows.append(popup)
-        controller.didOpenWindow(popup)
-        controller.didOpenTab(popup.popupTab)
-        if configuration.shouldBeFocused { controller.didFocusWindow(popup) }
-        popup.show()
         completionHandler(popup, nil)
     }
 
@@ -213,7 +249,9 @@ extension ExtensionHost: WKWebExtensionControllerDelegate {
         refreshAction()
     }
 
-    /// No Eudic desktop app is reachable from here; report that to the extension.
+    /// Eudic's Safari extension expects its desktop app to answer native messages.
+    /// The reader answers the ones it can from its own data: the Eudic website session
+    /// cookie (set when you log in to Eudic inside the reader) and the login state.
     func webExtensionController(
         _ controller: WKWebExtensionController,
         sendMessage message: Any,
@@ -221,10 +259,10 @@ extension ExtensionHost: WKWebExtensionControllerDelegate {
         for extensionContext: WKWebExtensionContext,
         replyHandler: @escaping (Any?, (any Error)?) -> Void
     ) {
-        log.debug("Native message from extension ignored")
-        replyHandler(nil, NSError(domain: "ClaudeReader", code: 1, userInfo: [
-            NSLocalizedDescriptionKey: "Native messaging is not available in ClaudeReader",
-        ]))
+        Task {
+            let reply = await EudicNativeBridge.reply(to: message)
+            replyHandler(reply, nil)
+        }
     }
 
     /// The extension wants a new tab: show the page in the reader, or the browser for other sites.
@@ -234,8 +272,16 @@ extension ExtensionHost: WKWebExtensionControllerDelegate {
         for extensionContext: WKWebExtensionContext,
         completionHandler: @escaping ((any WKWebExtensionTab)?, (any Error)?) -> Void
     ) {
+        log.info("Extension opened a tab: \(configuration.url?.absoluteString ?? "-", privacy: .public)")
         if let url = configuration.url {
-            if WebViewModel.isInAppHost(url.host()) || url.scheme == "webkit-extension" {
+            // Eudic's sites (login) and the extension's own pages (settings) open in a
+            // separate window, so they never replace the doc being read.
+            if EudicNativeBridge.isEudicHost(url.host()) || url.scheme == "webkit-extension" {
+                let popup = presentWindow(url: url, frame: .zero, isPopup: false, focus: true)
+                completionHandler(popup.popupTab, nil)
+                return
+            }
+            if WebViewModel.isInAppHost(url.host()) {
                 tab.webView?.load(URLRequest(url: url))
                 completionHandler(tab, nil)
                 return
@@ -284,6 +330,7 @@ final class ExtensionPopupWindow: NSObject, WKWebExtensionWindow, NSWindowDelega
     private let nsWindow: NSWindow
     private let webView: WKWebView
     private let isPopup: Bool
+    private var startURL: URL?
     var onClose: (() -> Void)?
 
     init(controller: WKWebExtensionController, frame: CGRect, url: URL?, isPopup: Bool) {
@@ -305,12 +352,24 @@ final class ExtensionPopupWindow: NSObject, WKWebExtensionWindow, NSWindowDelega
         nsWindow.title = "Eudic"
         popupTab.webView = webView
         popupTab.popupWindow = self
+        startURL = url
         if let url { webView.load(URLRequest(url: url)) }
     }
 
     func show() {
-        nsWindow.center()
+        if !nsWindow.isVisible { nsWindow.center() }
         nsWindow.makeKeyAndOrderFront(nil)
+    }
+
+    func closeWindow() { nsWindow.close() }
+
+    /// A window showing one of Eudic's websites (its login page and what follows).
+    var isEudicLogin: Bool { EudicNativeBridge.isEudicHost(startURL?.host()) }
+
+    /// True once the window navigated away from the login form (login finished).
+    var hasLeftLoginPage: Bool {
+        guard let url = webView.url else { return false }
+        return !url.path().lowercased().contains("login")
     }
 
     func windowWillClose(_ notification: Notification) {

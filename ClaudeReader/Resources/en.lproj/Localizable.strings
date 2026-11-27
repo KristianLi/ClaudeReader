@@ -119,7 +119,7 @@
 "eudic.open.help" = "Look this word up in the Eudic app";
 "settings.eudic" = "Eudic";
 "settings.eudic.extension" = "Run the Eudic browser extension (experimental)";
-"settings.eudic.extension.note" = "Uses the Safari extension that comes with your installed Eudic app, so its translation features (engines, AI context translation, paragraph translation) work in the reader. Log in to Eudic once inside the reader. Features that need the Eudic desktop app are unavailable, it may stop working after Eudic updates, and its overlays are added to the page.";
+"settings.eudic.extension.note" = "Uses the Safari extension that comes with your installed Eudic app, so its translation features (engines, AI context translation, paragraph translation) work on Claude Docs. Log in with Account → Log in to Eudic (the login button inside Eudic's own panel doesn't work here); ClaudeReader then passes your Eudic session to the extension, as the Eudic app does in Safari. Other features that need the Eudic app are unavailable, it may stop working after Eudic updates, and its overlays are added to the page.";
 "settings.eudic.status" = "Status";
 "settings.eudic.status.disabled" = "Off";
 "settings.eudic.status.notInstalled" = "Eudic's Safari extension was not found";
