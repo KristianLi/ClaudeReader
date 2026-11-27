@@ -94,26 +94,8 @@ struct MainView: View {
                 Button(settings.t("account.logout"), role: .destructive) { confirmLogout = true }
                 Divider()
                 Text(settings.t("account.googleHint.short"))
-                if ExtensionHost.isEudicInstalled {
-                    Divider()
-                    Button(settings.t("account.eudicLogin")) { model.openEudicLogin() }
-                }
             } label: {
                 Label(settings.t("account.menu"), systemImage: "person.crop.circle")
-            }
-            if model.extensions.status == .loaded {
-                Button { model.extensions.performAction() } label: {
-                    Label {
-                        Text(model.extensions.actionLabel)
-                    } icon: {
-                        if let icon = model.extensions.actionIcon {
-                            Image(nsImage: icon)
-                        } else {
-                            Image(systemName: "puzzlepiece.extension")
-                        }
-                    }
-                }
-                .help(settings.t("extension.button.help"))
             }
             Button { inspectorVisible.toggle() } label: {
                 Label(settings.t("panel.toggle"), systemImage: "sidebar.right")

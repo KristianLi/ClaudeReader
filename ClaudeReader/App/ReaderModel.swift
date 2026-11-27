@@ -30,7 +30,6 @@ final class ReaderModel {
     /// One instance per app: SwiftUI may evaluate `App.init` more than once.
     static let shared = ReaderModel()
 
-    let extensions = ExtensionHost()
     let markdown = MarkdownSchemeHandler()
     let web: WebViewModel
     let translator = Translator()
@@ -57,7 +56,7 @@ final class ReaderModel {
     }
 
     private init() {
-        web = WebViewModel(extensionController: extensions.controller, markdownHandler: markdown)
+        web = WebViewModel(markdownHandler: markdown)
         // Developer convenience: `-useTemporaryLibrary YES` keeps test runs out of the real library.
         if UserDefaults.standard.bool(forKey: "useTemporaryLibrary") {
             library = LibraryStore(directory: FileManager.default.temporaryDirectory
@@ -82,14 +81,7 @@ final class ReaderModel {
         markdown.resolveFile = { [weak self] id in self?.library.resolveFile(for: id) }
         markdown.resolveFolder = { [weak self] id in self?.library.resolveFolder(for: id) }
         markdown.onRendered = { [weak self] id, headings in self?.headings[id] = headings }
-        extensions.attach(webView: web.webView)
-        web.onNavigationChange = { [weak self] in
-            self?.extensions.tabDidChange()
-        }
         Task { await translator.refreshStatus() }
-        if UserDefaults.standard.object(forKey: "eudicExtensionEnabled") as? Bool ?? true {
-            Task { await extensions.load() }
-        }
 
         // Developer convenience: `-openURL <link>` or `-openMarkdown <path>` opens it at launch.
         if let link = UserDefaults.standard.string(forKey: "openURL") {
@@ -184,42 +176,6 @@ final class ReaderModel {
 
     func scrollToHeading(_ heading: MarkdownHeading) {
         Task { await web.scrollToElement(id: heading.id) }
-    }
-
-    // MARK: Eudic
-
-    /// Looks the word up in the Eudic app (`eudic://dict/…`, or its small popup window `eudic://lp-dict/…`).
-    func openInEudic(_ word: String) {
-        guard let url = Self.eudicLookupURL(for: word, style: UserDefaults.standard.string(forKey: "eudicLookupStyle")) else { return }
-        NSWorkspace.shared.open(url)
-    }
-
-    nonisolated static func eudicLookupURL(for word: String, style: String?) -> URL? {
-        let term = word.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !term.isEmpty else { return nil }
-        var allowed = CharacterSet.urlPathAllowed
-        allowed.remove(charactersIn: "/?#")
-        guard let encoded = term.addingPercentEncoding(withAllowedCharacters: allowed) else { return nil }
-        let path = style == "lp-dict" ? "lp-dict" : "dict"
-        return URL(string: "eudic://\(path)/\(encoded)")
-    }
-
-    /// Eudic website login in a small window; the session cookie it sets is shared with the extension.
-    func openEudicLogin() {
-        extensions.openLoginWindow()
-    }
-
-    func setEudicExtensionEnabled(_ enabled: Bool) {
-        UserDefaults.standard.set(enabled, forKey: "eudicExtensionEnabled")
-        Task {
-            await extensions.setEnabled(enabled)
-            // Content scripts attach on navigation; reload so the change shows now.
-            if web.currentURL != nil { web.reload() }
-        }
-    }
-
-    var isEudicExtensionEnabled: Bool {
-        UserDefaults.standard.object(forKey: "eudicExtensionEnabled") as? Bool ?? true
     }
 
     func deleteDoc(_ doc: DocItem) {

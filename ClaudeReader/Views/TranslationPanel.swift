@@ -74,17 +74,9 @@ struct TranslationPanel: View {
     private func content(for lookup: Lookup) -> some View {
         if let word = lookup.word {
             PanelSection(title: settings.t("panel.word"), copyText: word) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(word)
-                        .font(.title2.weight(.semibold))
-                        .textSelection(.enabled)
-                    Spacer()
-                    if ExtensionHost.isEudicInstalled {
-                        Button(settings.t("eudic.open")) { model.openInEudic(word) }
-                            .controlSize(.small)
-                            .help(settings.t("eudic.open.help"))
-                    }
-                }
+                Text(word)
+                    .font(.title2.weight(.semibold))
+                    .textSelection(.enabled)
             }
         }
 

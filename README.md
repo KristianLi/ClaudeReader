@@ -4,7 +4,7 @@
 
 A native macOS reader for [Claude Docs](https://claude.ai). It opens a doc's share link in a WebKit view, so the page keeps claude.ai's own layout and sections, and adds a translation sidebar: select English text and get the full sentence with a free, offline Chinese translation.
 
-> Status: Phase 3. Eudic extension support is experimental.
+> Status: Phase 3 (feature complete for now).
 
 ## Features
 
@@ -13,22 +13,12 @@ A native macOS reader for [Claude Docs](https://claude.ai). It opens a doc's sha
 - **Reading position**: each doc reopens where you left off, and the last doc reopens at launch.
 - **Saved words**: click **Save** (⌘S) in the translation panel to pin the current word or sentence, with its translation and definition, to the open doc. **Saved in this doc** lists them; click one to expand, or use *Find in Document* to jump back to it. Nothing is written to the doc.
 - **Local Markdown files** (⌘O, **+ → Open Markdown File…**, or drag onto the sidebar): rendered in the same reader with a **Contents** popover built from the headings. Translation, saving and reading position work as for Claude Docs. Files are read in place; to show relative images, right-click → *Allow Images from Folder…*.
-- **Eudic browser extension (experimental)**: if Eudic is installed, the reader runs the Safari extension bundled with it, so Eudic's own translation (engines, AI context translation, paragraph translation, highlighting) works inside docs. Log in once via **Account → Log in to Eudic**; the Eudic toolbar button opens its panel. Turn it off in Settings → Eudic.
-- **Open in Eudic**: for a single word, opens it in the Eudic app (main window or the small LightPeek popup, set in Settings).
 - Select text: the selection is expanded to whole sentences (`NLTokenizer`) and translated English → Simplified Chinese with Apple's on-device [Translation](https://developer.apple.com/documentation/translation) framework. Results are cached.
 - Select a single word: also shows the definition from the system dictionary (Dictionary.app).
 - Persistent claude.ai login (log in once; cookies are kept). Log in / log out from the toolbar.
 - English and Simplified Chinese interface (Settings → Language), dark mode.
 
-ClaudeReader's own script never changes the page's content or styles: it runs in an isolated JavaScript world and only reads the selection and scroll position. (When the Eudic extension is on, Eudic adds its own overlays to the page.)
-
-### Known limitations of the Eudic extension
-
-- The extension was built to get your login from the Eudic app (Safari native messaging). ClaudeReader answers those requests itself: log in via **Account → Log in to Eudic**, and it passes the Eudic website session and login state to the extension. The login button inside Eudic's own panel does not work in ClaudeReader.
-- Other features that need the Eudic desktop app are unavailable.
-- It depends on Eudic's extension bundle and may stop working after an Eudic update.
-- It must be enabled per Mac (it is loaded from `/Applications/Eudic.app`); it is not bundled with ClaudeReader.
-- It runs on web pages (Claude Docs) only, not on local Markdown pages; there its popup says the page doesn't allow extensions. ClaudeReader's own translation panel works on both.
+The app never changes the page's content or styles: its script runs in an isolated JavaScript world and only reads the selection and scroll position.
 
 ## Requirements
 
@@ -74,7 +64,7 @@ Everything stays on this Mac, in the app's sandbox container:
 | Path | Purpose |
 |---|---|
 | `project.yml` | XcodeGen project spec |
-| `ClaudeReader/Web/` | WKWebView wrapper, injected `selection.js`, message bridge, Eudic extension host, `reader-md:` scheme for Markdown |
+| `ClaudeReader/Web/` | WKWebView wrapper, injected `selection.js`, message bridge, `reader-md:` scheme for Markdown |
 | `ClaudeReader/Library/` | Doc library and saved words (JSON), link parsing, claude.ai importer |
 | `ClaudeReader/Services/` | Sentence extraction, translation (+ cache), dictionary lookup |
 | `ClaudeReader/Views/` | SwiftUI views: main layout, sidebar, translation panel, saved list, sheets, settings |
@@ -92,7 +82,7 @@ Not yet chosen.
 
 ClaudeReader 是一个 macOS 原生的 [Claude Docs](https://claude.ai) 阅读器。它用 WebKit 直接打开 doc 的分享链接，完整保留 claude.ai 原生的排版和章节划分，并在右侧提供翻译侧边栏：选中英文，即可看到完整句子和免费、离线的中文翻译。
 
-> 当前状态：第 3 阶段。欧路插件支持属于实验性功能。
+> 当前状态：第 3 阶段（目前功能已完整）。
 
 ## 功能
 
@@ -101,22 +91,12 @@ ClaudeReader 是一个 macOS 原生的 [Claude Docs](https://claude.ai) 阅读�
 - **阅读位置**：每篇文档都会回到上次读到的位置，启动时自动打开上次的文档。
 - **收藏单词**：在翻译面板点 **收藏**（⌘S），把当前单词或句子连同翻译和释义保存到当前文档下。“本文档收藏”中列出所有收藏，点击可展开，或用“在文档中定位”跳回原文。不会修改文档本身。
 - **本地 Markdown 文件**（⌘O、**+ → 打开 Markdown 文件…**，或拖到侧边栏）：在同一个阅读器中渲染，并根据标题生成 **目录**。翻译、收藏、阅读位置与 Claude Doc 一致。文件留在原处读取；如需显示相对路径的图片，右键 →“允许显示文件夹中的图片…”。
-- **欧路浏览器插件（实验性）**：如果装了欧路，阅读器会运行欧路自带的 Safari 插件，让欧路自己的翻译（多引擎、AI 上下文翻译、段落翻译、高亮）在文档中可用。通过 **账户 → 登录欧路** 登录一次；工具栏的欧路按钮可打开它的面板。可在设置 → 欧路 中关闭。
-- **在欧路中查看**：选中单个单词时，可在欧路 App 中打开（主窗口或 LightPeek 小窗口，可在设置中选择）。
 - 划词翻译：用 `NLTokenizer` 把选区扩展为完整句子，再用苹果设备端 [Translation](https://developer.apple.com/documentation/translation) 框架翻译为简体中文，结果会缓存。
 - 只选中一个单词时，额外显示系统词典（“词典” App）的释义。
 - 持久化的 claude.ai 登录状态（登录一次即可）。可在工具栏登录/退出。
 - 中英文界面（设置 → 语言），支持深色模式。
 
-ClaudeReader 自己的脚本不会修改页面内容和样式：它运行在独立的 JavaScript 环境中，只读取选区和滚动位置。（开启欧路插件时，欧路会在页面上添加自己的浮层。）
-
-### 欧路插件的已知限制
-
-- 这个插件本来通过 Safari 原生消息从欧路 App 获取登录状态。ClaudeReader 会自己回应这些请求：通过 **账户 → 登录欧路** 登录后，它会把欧路网站的登录会话和登录状态提供给插件。欧路面板里自带的登录按钮在 ClaudeReader 中无效。
-- 其他依赖欧路桌面 App 的功能不可用。
-- 依赖欧路的插件包，欧路更新后可能失效。
-- 插件从 `/Applications/Eudic.app` 加载，不随 ClaudeReader 分发。
-- 它只在网页（Claude Doc）上运行，不支持本地 Markdown 页面，在那里它的面板会提示"当前页面不允许使用扩展"。ClaudeReader 自带的翻译面板两种页面都能用。
+应用不会修改页面内容和样式：它的脚本运行在独立的 JavaScript 环境中，只读取选区和滚动位置。
 
 ## 系统要求
 
@@ -162,7 +142,7 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild -scheme Clau
 | 路径 | 用途 |
 |---|---|
 | `project.yml` | XcodeGen 项目配置 |
-| `ClaudeReader/Web/` | WKWebView 封装、注入脚本 `selection.js`、消息桥接、欧路插件宿主、Markdown 的 `reader-md:` 协议 |
+| `ClaudeReader/Web/` | WKWebView 封装、注入脚本 `selection.js`、消息桥接、Markdown 的 `reader-md:` 协议 |
 | `ClaudeReader/Library/` | 文档库与收藏（JSON）、链接解析、claude.ai 导入 |
 | `ClaudeReader/Services/` | 句子提取、翻译（含缓存）、词典查询 |
 | `ClaudeReader/Views/` | SwiftUI 界面：主布局、侧边栏、翻译面板、收藏列表、弹窗、设置 |

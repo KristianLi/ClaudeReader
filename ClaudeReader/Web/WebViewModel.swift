@@ -32,8 +32,6 @@ final class WebViewModel: NSObject {
     private(set) var canGoForward = false
     private(set) var lastError: String?
 
-    /// Called after each navigation commits or finishes (used to update the extension's tab).
-    @ObservationIgnored var onNavigationChange: (() -> Void)?
     /// Called on the main actor whenever the user selects text in any frame.
     @ObservationIgnored var onSelection: ((SelectionPayload) -> Void)?
     /// The doc frame finished loading (claude.ai content iframe, or the page itself).
@@ -53,10 +51,8 @@ final class WebViewModel: NSObject {
 
     @ObservationIgnored private var observations: [NSKeyValueObservation] = []
 
-    /// - Parameter extensionController: hosts browser extensions (Eudic) in this web view.
-    init(extensionController: WKWebExtensionController? = nil, markdownHandler: MarkdownSchemeHandler? = nil) {
+    init(markdownHandler: MarkdownSchemeHandler? = nil) {
         let configuration = WKWebViewConfiguration()
-        configuration.webExtensionController = extensionController
         if let markdownHandler {
             configuration.setURLSchemeHandler(markdownHandler, forURLScheme: MarkdownSchemeHandler.scheme)
         }
@@ -243,7 +239,7 @@ extension WebViewModel: WKNavigationDelegate {
             NSWorkspace.shared.open(url)
             return .cancel
         }
-        if let scheme = url.scheme?.lowercased(), !["http", "https", "about", "blob", "data", MarkdownSchemeHandler.scheme, "webkit-extension"].contains(scheme) {
+        if let scheme = url.scheme?.lowercased(), !["http", "https", "about", "blob", "data", MarkdownSchemeHandler.scheme].contains(scheme) {
             NSWorkspace.shared.open(url)
             return .cancel
         }
@@ -260,14 +256,6 @@ extension WebViewModel: WKNavigationDelegate {
 
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
         lastError = nil
-    }
-
-    func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
-        onNavigationChange?()
-    }
-
-    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        onNavigationChange?()
     }
 
     private func record(_ error: Error) {

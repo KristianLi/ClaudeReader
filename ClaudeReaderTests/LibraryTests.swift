@@ -134,21 +134,3 @@ final class LibraryStoreTests: XCTestCase {
         XCTAssertTrue(reloaded.isSaved(lookup(), docID: doc.id))
     }
 }
-
-@MainActor
-final class EudicNativeBridgeTests: XCTestCase {
-    func testEudicHosts() {
-        XCTAssertTrue(EudicNativeBridge.isEudicHost("dict.eudic.net"))
-        XCTAssertTrue(EudicNativeBridge.isEudicHost("eudic.net"))
-        XCTAssertTrue(EudicNativeBridge.isEudicHost("www.frdic.com"))
-        XCTAssertFalse(EudicNativeBridge.isEudicHost("noteudic.net"))
-        XCTAssertFalse(EudicNativeBridge.isEudicHost("claude.ai"))
-    }
-
-    func testRepliesForLoginAndUnknownMessages() async {
-        let login = await EudicNativeBridge.reply(to: ["type": "login"])
-        XCTAssertEqual(login as? String, EudicNativeBridge.loginURL.absoluteString)
-        let unknown = await EudicNativeBridge.reply(to: ["type": "speakLine"]) as? [String: Any]
-        XCTAssertTrue(unknown?["data"] is NSNull)
-    }
-}
