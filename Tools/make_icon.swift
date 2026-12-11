@@ -1,8 +1,8 @@
 import AppKit
 import CoreGraphics
 
-// Draws the 1024×1024 ClaudeReader app icon: a chubby cartoon document mascot
-// holding a "译" (translate) speech bubble, on a pastel squircle.
+// Draws the 1024×1024 ClaudeReader app icon: a flat clay-coloured squircle with a light
+// paper grain, an ivory open book and a darker clay bookmark ribbon. No text, no logo.
 // Usage: swift Tools/make_icon.swift icon_1024.png
 let size: CGFloat = 1024
 let outPath = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "icon_1024.png"
@@ -19,225 +19,72 @@ func color(_ hex: UInt32, _ alpha: CGFloat = 1) -> CGColor {
             blue: CGFloat(hex & 0xFF) / 255, alpha: alpha)
 }
 
-let outline = color(0x5A3B3B)
-let cream = color(0xFFFDF6)
-let outlineWidth: CGFloat = 20
+let clay = color(0xD97757)
+let clayDeep = color(0xB5583A)
+let ivory = color(0xF8F4EC)
 
-func fillAndStroke(_ path: CGPath, fill: CGColor, stroke: CGColor = outline, width: CGFloat = outlineWidth) {
-    ctx.addPath(path)
-    ctx.setFillColor(fill)
-    ctx.fillPath()
-    ctx.addPath(path)
-    ctx.setStrokeColor(stroke)
-    ctx.setLineWidth(width)
-    ctx.setLineJoin(.round)
-    ctx.setLineCap(.round)
-    ctx.strokePath()
-}
-
-func ellipse(_ cx: CGFloat, _ cy: CGFloat, _ w: CGFloat, _ h: CGFloat) -> CGPath {
-    CGPath(ellipseIn: CGRect(x: cx - w / 2, y: cy - h / 2, width: w, height: h), transform: nil)
-}
-
-/// A limb: thick outline-coloured stroke with a cream stroke inside.
-func limb(from a: CGPoint, to b: CGPoint, control: CGPoint) {
-    let path = CGMutablePath()
-    path.move(to: a)
-    path.addQuadCurve(to: b, control: control)
-    ctx.setLineCap(.round)
-    ctx.addPath(path)
-    ctx.setStrokeColor(outline)
-    ctx.setLineWidth(66)
-    ctx.strokePath()
-    ctx.addPath(path)
-    ctx.setStrokeColor(cream)
-    ctx.setLineWidth(66 - outlineWidth * 2)
-    ctx.strokePath()
-}
-
-/// Four-point sparkle.
-func sparkle(_ cx: CGFloat, _ cy: CGFloat, _ r: CGFloat, _ c: CGColor) {
-    let path = CGMutablePath()
-    let k = r * 0.28
-    path.move(to: CGPoint(x: cx, y: cy - r))
-    path.addQuadCurve(to: CGPoint(x: cx + r, y: cy), control: CGPoint(x: cx + k, y: cy - k))
-    path.addQuadCurve(to: CGPoint(x: cx, y: cy + r), control: CGPoint(x: cx + k, y: cy + k))
-    path.addQuadCurve(to: CGPoint(x: cx - r, y: cy), control: CGPoint(x: cx - k, y: cy + k))
-    path.addQuadCurve(to: CGPoint(x: cx, y: cy - r), control: CGPoint(x: cx - k, y: cy - k))
+func fill(_ path: CGPath, _ c: CGColor) {
     ctx.addPath(path)
     ctx.setFillColor(c)
     ctx.fillPath()
 }
 
-// MARK: Background squircle (macOS grid: 824pt body inset 100pt)
+/// Seeded random numbers, so every render is identical.
+struct Rand {
+    var state: UInt64
+    mutating func next() -> CGFloat {
+        state = state &* 6364136223846793005 &+ 1442695040888963407
+        return CGFloat((state >> 33) % 100_000) / 100_000
+    }
+}
 
-let body = CGRect(x: 100, y: 100, width: 824, height: 824)
-let bodyPath = CGPath(roundedRect: body, cornerWidth: 185, cornerHeight: 185, transform: nil)
+/// Points along a quadratic curve.
+func quad(_ a: CGPoint, _ c: CGPoint, _ b: CGPoint, steps: Int = 24) -> [CGPoint] {
+    (0...steps).map { i in
+        let t = CGFloat(i) / CGFloat(steps), u = 1 - t
+        return CGPoint(x: u * u * a.x + 2 * u * t * c.x + t * t * b.x, y: u * u * a.y + 2 * u * t * c.y + t * t * b.y)
+    }
+}
+
+/// One page of the open book: left when `flip` is 1, right when -1.
+func page(flip: CGFloat, top: CGFloat = 352, bottom: CGFloat = 700, outer: CGFloat = 232, sag: CGFloat = 40, gap: CGFloat = 9) -> CGPath {
+    let x = { (v: CGFloat) in 512 + (v - 512) * flip }
+    let spine = 512 - gap * flip
+    let points = quad(CGPoint(x: x(outer), y: top), CGPoint(x: x((outer + 512) / 2), y: top - 34), CGPoint(x: spine, y: top + sag))
+        + [CGPoint(x: spine, y: bottom + sag)]
+        + quad(CGPoint(x: spine, y: bottom + sag), CGPoint(x: x((outer + 512) / 2), y: bottom - 30), CGPoint(x: x(outer), y: bottom)).dropFirst()
+    let path = CGMutablePath()
+    path.addLines(between: points)
+    path.closeSubpath()
+    return path
+}
+
+// Background: flat clay squircle (macOS grid: 824pt body inset 100pt), soft outer shadow, paper grain.
+let squircle = CGPath(roundedRect: CGRect(x: 100, y: 100, width: 824, height: 824), cornerWidth: 185, cornerHeight: 185, transform: nil)
 ctx.saveGState()
-ctx.setShadow(offset: CGSize(width: 0, height: 12), blur: 28, color: color(0x000000, 0.25))
-ctx.addPath(bodyPath)
-ctx.setFillColor(color(0xFFD6B0))
-ctx.fillPath()
+ctx.setShadow(offset: CGSize(width: 0, height: 10), blur: 24, color: color(0x000000, 0.2))
+fill(squircle, clay)
 ctx.restoreGState()
 
 ctx.saveGState()
-ctx.addPath(bodyPath)
+ctx.addPath(squircle)
 ctx.clip()
-let background = CGGradient(colorsSpace: space, colors: [color(0xFFEFA8), color(0xFFC9B0), color(0xFFAFC8)] as CFArray,
-                            locations: [0, 0.5, 1])!
-ctx.drawLinearGradient(background, start: CGPoint(x: 300, y: 100), end: CGPoint(x: 724, y: 924),
-                       options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
-// Soft polka dots.
-for (x, y, r) in [(190.0, 480.0, 26.0), (860.0, 560.0, 20.0), (300.0, 190.0, 16.0), (880.0, 760.0, 30.0), (175.0, 860.0, 18.0)] {
-    ctx.addPath(ellipse(x, y, r * 2, r * 2))
-    ctx.setFillColor(color(0xFFFFFF, 0.35))
-    ctx.fillPath()
+var random = Rand(state: 42)
+for _ in 0..<26000 {
+    let x = 100 + random.next() * 824, y = 100 + random.next() * 824, d = 1 + random.next() * 2.2
+    ctx.setFillColor(color(0x5A2A18, 0.025 + random.next() * 0.05))
+    ctx.fillEllipse(in: CGRect(x: x, y: y, width: d, height: d))
 }
 ctx.restoreGState()
 
-sparkle(205, 330, 38, color(0xFFFFFF))
-sparkle(262, 395, 18, color(0xFFFFFF, 0.9))
-sparkle(870, 470, 24, color(0xFFFFFF))
-sparkle(805, 820, 20, color(0xFFFFFF, 0.9))
-
-// MARK: Mascot
-
-let page = CGRect(x: 258, y: 300, width: 392, height: 506)
-
-// Shadow on the "ground".
-ctx.addPath(ellipse(455, 868, 360, 44))
-ctx.setFillColor(color(0xC86A7E, 0.22))
-ctx.fillPath()
-
-// Feet peek out under the page.
-fillAndStroke(ellipse(375, 832, 92, 54), fill: cream)
-fillAndStroke(ellipse(535, 832, 92, 54), fill: cream)
-
-// Left arm waving.
-limb(from: CGPoint(x: 272, y: 640), to: CGPoint(x: 190, y: 560), control: CGPoint(x: 215, y: 640))
-
-// Page body with folded corner.
-let fold: CGFloat = 92
-let r: CGFloat = 78
-let pagePath = CGMutablePath()
-pagePath.move(to: CGPoint(x: page.minX + r, y: page.minY))
-pagePath.addLine(to: CGPoint(x: page.maxX - fold, y: page.minY))
-pagePath.addLine(to: CGPoint(x: page.maxX, y: page.minY + fold))
-pagePath.addLine(to: CGPoint(x: page.maxX, y: page.maxY - r))
-pagePath.addQuadCurve(to: CGPoint(x: page.maxX - r, y: page.maxY), control: CGPoint(x: page.maxX, y: page.maxY))
-pagePath.addLine(to: CGPoint(x: page.minX + r, y: page.maxY))
-pagePath.addQuadCurve(to: CGPoint(x: page.minX, y: page.maxY - r), control: CGPoint(x: page.minX, y: page.maxY))
-pagePath.addLine(to: CGPoint(x: page.minX, y: page.minY + r))
-pagePath.addQuadCurve(to: CGPoint(x: page.minX + r, y: page.minY), control: CGPoint(x: page.minX, y: page.minY))
-pagePath.closeSubpath()
-fillAndStroke(pagePath, fill: cream)
-
-let foldPath = CGMutablePath()
-foldPath.move(to: CGPoint(x: page.maxX - fold, y: page.minY))
-foldPath.addLine(to: CGPoint(x: page.maxX - fold, y: page.minY + fold - 22))
-foldPath.addQuadCurve(to: CGPoint(x: page.maxX - fold + 22, y: page.minY + fold),
-                      control: CGPoint(x: page.maxX - fold, y: page.minY + fold))
-foldPath.addLine(to: CGPoint(x: page.maxX, y: page.minY + fold))
-foldPath.closeSubpath()
-fillAndStroke(foldPath, fill: color(0xFFE3C2))
-
-// A couple of text lines as the page's "hair".
-for (y, w) in [(392.0, 190.0), (440.0, 140.0)] {
-    ctx.addPath(CGPath(roundedRect: CGRect(x: page.minX + 62, y: y, width: w, height: 24), cornerWidth: 12, cornerHeight: 12, transform: nil))
-    ctx.setFillColor(color(0xF0DDC6))
-    ctx.fillPath()
-}
-
-// Face.
-let faceX: CGFloat = 454
-let eyeY: CGFloat = 572
-for dx in [-66.0, 66.0] {
-    ctx.addPath(ellipse(faceX + dx, eyeY, 58, 72))
-    ctx.setFillColor(color(0x3B2A2A))
-    ctx.fillPath()
-    ctx.addPath(ellipse(faceX + dx + 11, eyeY - 15, 24, 24))
-    ctx.setFillColor(color(0xFFFFFF))
-    ctx.fillPath()
-    ctx.addPath(ellipse(faceX + dx - 11, eyeY + 15, 11, 11))
-    ctx.setFillColor(color(0xFFFFFF, 0.9))
-    ctx.fillPath()
-}
-// Blush.
-for dx in [-128.0, 128.0] {
-    ctx.addPath(ellipse(faceX + dx, eyeY + 66, 66, 36))
-    ctx.setFillColor(color(0xFF8FA6, 0.75))
-    ctx.fillPath()
-}
-// Open happy mouth with a little tongue.
-let mouth = CGMutablePath()
-mouth.move(to: CGPoint(x: faceX - 36, y: eyeY + 56))
-mouth.addQuadCurve(to: CGPoint(x: faceX + 36, y: eyeY + 56), control: CGPoint(x: faceX, y: eyeY + 60))
-mouth.addQuadCurve(to: CGPoint(x: faceX - 36, y: eyeY + 56), control: CGPoint(x: faceX, y: eyeY + 126))
-mouth.closeSubpath()
-ctx.saveGState()
-ctx.addPath(mouth)
-ctx.setFillColor(color(0x6B3A3F))
-ctx.fillPath()
-ctx.addPath(mouth)
-ctx.clip()
-ctx.addPath(ellipse(faceX, eyeY + 104, 52, 36))
-ctx.setFillColor(color(0xFF7D96))
-ctx.fillPath()
-ctx.restoreGState()
-
-// Right arm reaching up to hold the bubble.
-limb(from: CGPoint(x: 636, y: 620), to: CGPoint(x: 712, y: 430), control: CGPoint(x: 712, y: 600))
-
-// MARK: Speech bubble with 译
-
-let bubbleCenter = CGPoint(x: 772, y: 300)
-let bubbleRadius: CGFloat = 116
-let tail = CGMutablePath()
-tail.move(to: CGPoint(x: bubbleCenter.x - 70, y: bubbleCenter.y + 70))
-tail.addLine(to: CGPoint(x: bubbleCenter.x - 118, y: bubbleCenter.y + 150))
-tail.addLine(to: CGPoint(x: bubbleCenter.x - 10, y: bubbleCenter.y + 100))
-tail.closeSubpath()
-fillAndStroke(tail, fill: color(0x86E0CB))
-fillAndStroke(ellipse(bubbleCenter.x, bubbleCenter.y, bubbleRadius * 2, bubbleRadius * 2), fill: color(0x86E0CB))
-// Cover the seam between tail and circle.
-ctx.addPath(ellipse(bubbleCenter.x - 52, bubbleCenter.y + 86, 70, 40))
-ctx.setFillColor(color(0x86E0CB))
-ctx.fillPath()
-// Shine on the bubble.
-ctx.addPath(ellipse(bubbleCenter.x - 52, bubbleCenter.y - 62, 46, 26))
-ctx.setFillColor(color(0xFFFFFF, 0.55))
-ctx.fillPath()
-
-// Hand over the bubble's lower edge.
-fillAndStroke(ellipse(712, 418, 62, 58), fill: cream)
-
-// Glyph: drawn with AppKit text in an unflipped context.
-ctx.saveGState()
-ctx.translateBy(x: 0, y: size)
-ctx.scaleBy(x: 1, y: -1)
-NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: false)
-let font = NSFont(name: "PingFangSC-Semibold", size: 128) ?? NSFont.systemFont(ofSize: 128, weight: .heavy)
-let glyph = NSAttributedString(string: "译", attributes: [
-    .font: font,
-    .foregroundColor: NSColor(cgColor: outline)!,
-])
-let glyphSize = glyph.size()
-glyph.draw(at: CGPoint(x: bubbleCenter.x - glyphSize.width / 2, y: (size - bubbleCenter.y) - glyphSize.height / 2 + 4))
-NSGraphicsContext.current = nil
-ctx.restoreGState()
-
-// Tiny heart near the bubble.
-let heart = CGMutablePath()
-let hx: CGFloat = 858, hy: CGFloat = 655, hs: CGFloat = 28
-heart.move(to: CGPoint(x: hx, y: hy + hs * 0.9))
-heart.addCurve(to: CGPoint(x: hx - hs, y: hy), control1: CGPoint(x: hx - hs * 0.6, y: hy + hs * 0.5), control2: CGPoint(x: hx - hs, y: hy + hs * 0.25))
-heart.addCurve(to: CGPoint(x: hx, y: hy - hs * 0.2), control1: CGPoint(x: hx - hs, y: hy - hs * 0.6), control2: CGPoint(x: hx - hs * 0.15, y: hy - hs * 0.6))
-heart.addCurve(to: CGPoint(x: hx + hs, y: hy), control1: CGPoint(x: hx + hs * 0.15, y: hy - hs * 0.6), control2: CGPoint(x: hx + hs, y: hy - hs * 0.6))
-heart.addCurve(to: CGPoint(x: hx, y: hy + hs * 0.9), control1: CGPoint(x: hx + hs, y: hy + hs * 0.25), control2: CGPoint(x: hx + hs * 0.6, y: hy + hs * 0.5))
-heart.closeSubpath()
-ctx.addPath(heart)
-ctx.setFillColor(color(0xFF6F8F))
-ctx.fillPath()
+// Ivory open book and the bookmark ribbon.
+fill(page(flip: 1), ivory)
+fill(page(flip: -1), ivory)
+let ribbon = CGMutablePath()
+ribbon.addLines(between: [CGPoint(x: 606, y: 380), CGPoint(x: 650, y: 384), CGPoint(x: 650, y: 812),
+                          CGPoint(x: 628, y: 790), CGPoint(x: 606, y: 812)])
+ribbon.closeSubpath()
+fill(ribbon, clayDeep)
 
 let image = ctx.makeImage()!
 let rep = NSBitmapImageRep(cgImage: image)

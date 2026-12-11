@@ -69,7 +69,7 @@ Everything stays on this Mac, in the app's sandbox container:
 | Path | Purpose |
 |---|---|
 | `project.yml` | XcodeGen project spec |
-| `Tools/make_icon.swift` | Draws the cartoon app icon (`swift Tools/make_icon.swift icon.png`) |
+| `Tools/make_icon.swift` | Draws the app icon (`swift Tools/make_icon.swift icon.png`) |
 | `ClaudeReader/Web/` | WKWebView wrapper, injected `selection.js` (selection, reading position) and `artifacts.js` (claude.ai import), message bridge, `reader-md:` scheme for Markdown |
 | `ClaudeReader/Library/` | Doc library and saved words (JSON), link parsing |
 | `ClaudeReader/Services/` | Sentence extraction, translation (+ cache), dictionary lookup |
@@ -151,7 +151,7 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild -scheme Clau
 | 路径 | 用途 |
 |---|---|
 | `project.yml` | XcodeGen 项目配置 |
-| `Tools/make_icon.swift` | 绘制卡通应用图标（`swift Tools/make_icon.swift icon.png`） |
+| `Tools/make_icon.swift` | 绘制应用图标（`swift Tools/make_icon.swift icon.png`） |
 | `ClaudeReader/Web/` | WKWebView 封装、注入脚本 `selection.js`（选区、阅读位置）和 `artifacts.js`（claude.ai 导入）、消息桥接、Markdown 的 `reader-md:` 协议 |
 | `ClaudeReader/Library/` | 文档库与收藏（JSON）、链接解析 |
 | `ClaudeReader/Services/` | 句子提取、翻译（含缓存）、词典查询 |
