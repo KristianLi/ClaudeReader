@@ -37,6 +37,8 @@ struct ReaderCommands: Commands {
                 .keyboardShortcut("l", modifiers: .command)
             Button(settings.t("markdown.open.menu")) { model.chooseMarkdownFiles() }
                 .keyboardShortcut("o", modifiers: .command)
+            Button(settings.t("sidebar.import")) { model.startImport() }
+                .keyboardShortcut("i", modifiers: [.command, .shift])
         }
         CommandMenu(settings.t("menu.document")) {
             Button(settings.t("command.reload")) { model.web.reload() }

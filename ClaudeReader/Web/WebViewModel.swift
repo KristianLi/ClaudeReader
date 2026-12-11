@@ -38,6 +38,10 @@ final class WebViewModel: NSObject {
     @ObservationIgnored var onDocFrameReady: (() -> Void)?
     /// The doc frame scrolled: (offset, maximum offset).
     @ObservationIgnored var onScroll: ((Double, Double) -> Void)?
+    /// claude.ai changed route in the top frame (it is a single-page app).
+    @ObservationIgnored var onClaudeRoute: ((String) -> Void)?
+    /// The claude.ai Artifacts page was read: every item found (empty if none).
+    @ObservationIgnored var onArtifactList: (([ImportedArtifact]) -> Void)?
 
     /// Frame that holds the doc content; used to restore scroll and find text.
     @ObservationIgnored private(set) var docFrame: WKFrameInfo?
@@ -62,14 +66,13 @@ final class WebViewModel: NSObject {
         configuration.preferences.isElementFullscreenEnabled = true
 
         let controller = configuration.userContentController
-        if let source = Self.loadSelectionScript() {
-            let script = WKUserScript(
-                source: source,
-                injectionTime: .atDocumentEnd,
-                forMainFrameOnly: false,
-                in: Self.contentWorld
-            )
-            controller.addUserScript(script)
+        // selection.js: every frame (claude.ai renders docs in a cross-origin iframe).
+        // artifacts.js: top frame only, reads claude.ai's Artifacts page for import.
+        for (name, mainFrameOnly) in [("selection", false), ("artifacts", true)] {
+            guard let source = Self.loadScript(named: name) else { continue }
+            controller.addUserScript(WKUserScript(
+                source: source, injectionTime: .atDocumentEnd, forMainFrameOnly: mainFrameOnly, in: Self.contentWorld
+            ))
         }
 
         webView = WKWebView(frame: .zero, configuration: configuration)
@@ -127,6 +130,16 @@ final class WebViewModel: NSObject {
                   let max = (body["max"] as? NSNumber)?.doubleValue else { return }
             docFrame = message.frameInfo
             onScroll?(y, max)
+        case "claudeRoute":
+            guard message.frameInfo.isMainFrame, let path = body["path"] as? String else { return }
+            onClaudeRoute?(path)
+        case "artifactList":
+            guard message.frameInfo.isMainFrame else { return }
+            let items = (body["items"] as? [[String: Any]] ?? []).compactMap { item -> ImportedArtifact? in
+                guard let id = item["id"] as? String, !id.isEmpty else { return nil }
+                return ImportedArtifact(id: id, title: item["title"] as? String ?? "", type: item["type"] as? String)
+            }
+            onArtifactList?(items)
         default:
             break
         }
@@ -199,16 +212,16 @@ final class WebViewModel: NSObject {
         ]
     }
 
-    private static func loadSelectionScript() -> String? {
-        guard let url = Bundle.main.url(forResource: "selection", withExtension: "js") else {
-            assertionFailure("selection.js missing from the app bundle")
+    private static func loadScript(named name: String) -> String? {
+        guard let url = Bundle.main.url(forResource: name, withExtension: "js") else {
+            assertionFailure("\(name).js missing from the app bundle")
             return nil
         }
         return try? String(contentsOf: url, encoding: .utf8)
     }
 
     /// "Version/x Safari/605.1.15", so claude.ai treats the view like Safari.
-    static func safariApplicationName() -> String {
+    private static func safariApplicationName() -> String {
         let safari = Bundle(path: "/Applications/Safari.app")
         let version = safari?.infoDictionary?["CFBundleShortVersionString"] as? String ?? "26.0"
         return "Version/\(version) Safari/605.1.15"

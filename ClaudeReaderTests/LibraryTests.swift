@@ -134,3 +134,69 @@ final class LibraryStoreTests: XCTestCase {
         XCTAssertTrue(reloaded.isSaved(lookup(), docID: doc.id))
     }
 }
+
+@MainActor
+final class ArtifactImportTests: XCTestCase {
+    nonisolated(unsafe) private var directory: URL!
+
+    override nonisolated func setUp() {
+        super.setUp()
+        directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    }
+
+    override nonisolated func tearDown() {
+        try? FileManager.default.removeItem(at: directory)
+        super.tearDown()
+    }
+
+    private let items = [
+        ImportedArtifact(id: "Aa1Bb2Cc3Dd4Ee5Ff6Gg7H", title: "Course notes", type: "document"),
+        ImportedArtifact(id: "Hh8Ii9Jj0Kk1Ll2Mm3Nn4O", title: "Budget", type: "sheet"),
+        ImportedArtifact(id: "Pp5Qq6Rr7Ss8Tt9Uu0Vv1W", title: "Diagram", type: nil),
+    ]
+
+    func testImportAddsAllInPageOrderAndPersists() {
+        let store = LibraryStore(directory: directory)
+        let result = store.importArtifacts(items)
+        XCTAssertEqual(result.added, 3)
+        XCTAssertEqual(result.updated, 0)
+        XCTAssertEqual(store.docs.map(\.displayName), ["Course notes", "Budget", "Diagram"])
+        XCTAssertEqual(store.docs.first?.url.absoluteString, "https://claude.ai/artifact/Aa1Bb2Cc3Dd4Ee5Ff6Gg7H")
+
+        // Written to disk immediately: a fresh store sees everything.
+        let reloaded = LibraryStore(directory: directory)
+        XCTAssertEqual(reloaded.docs.map(\.displayName), ["Course notes", "Budget", "Diagram"])
+    }
+
+    func testReimportSkipsExistingRefreshesTitlesKeepsCustomNames() {
+        let store = LibraryStore(directory: directory)
+        // Already in the library through a link variant, renamed by the user.
+        let existing = store.addDoc(url: URL(string: "https://claude.ai/artifact/Hh8Ii9Jj0Kk1Ll2Mm3Nn4O?org=x#tab")!)
+        store.rename(existing.id, to: "My budget")
+
+        let result = store.importArtifacts(items)
+        XCTAssertEqual(result.added, 2)
+        XCTAssertEqual(result.updated, 1)
+        XCTAssertEqual(store.docs.count, 3)
+        XCTAssertEqual(store.doc(id: existing.id)?.pageTitle, "Budget")
+        XCTAssertEqual(store.doc(id: existing.id)?.displayName, "My budget")
+
+        let again = store.importArtifacts(items)
+        XCTAssertEqual(again.added, 0)
+        XCTAssertEqual(again.updated, 0)
+    }
+
+    func testDuplicateItemsOnPageAreAddedOnce() {
+        let store = LibraryStore(directory: directory)
+        let result = store.importArtifacts(items + [items[0]])
+        XCTAssertEqual(result.added, 3)
+    }
+
+    func testOnlyClaudeDocLinksAreAddedToLibrary() {
+        XCTAssertTrue(ReaderModel.shouldAddToLibrary(URL(string: "https://claude.ai/artifact/Aa1Bb2Cc3Dd4Ee5Ff6Gg7H")!))
+        XCTAssertFalse(ReaderModel.shouldAddToLibrary(URL(string: "https://claude.ai/artifacts")!))
+        XCTAssertFalse(ReaderModel.shouldAddToLibrary(URL(string: "https://claude.ai/login")!))
+        XCTAssertFalse(ReaderModel.shouldAddToLibrary(URL(string: "https://claude.ai/chat/1234")!))
+        XCTAssertTrue(ReaderModel.shouldAddToLibrary(URL(string: "https://example.com/notes")!))
+    }
+}

@@ -11,7 +11,6 @@ struct SidebarView: View {
     @State private var renameText = ""
     @State private var deleting: DocItem?
     @State private var showAddLinks = false
-    @State private var showImport = false
 
     var body: some View {
         List {
@@ -62,7 +61,6 @@ struct SidebarView: View {
             Text(deleteMessage(for: doc))
         }
         .sheet(isPresented: $showAddLinks) { AddLinksSheet() }
-        .sheet(isPresented: $showImport) { ImportSheet() }
     }
 
     // MARK: Rows
@@ -114,7 +112,7 @@ struct SidebarView: View {
             Menu {
                 Button(settings.t("sidebar.addLinks")) { showAddLinks = true }
                 Button(settings.t("markdown.open.menu")) { model.chooseMarkdownFiles() }
-                Button(settings.t("sidebar.import")) { showImport = true }
+                Button(settings.t("sidebar.import")) { model.startImport() }
             } label: {
                 Label(settings.t("sidebar.add"), systemImage: "plus")
             }

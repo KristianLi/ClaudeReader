@@ -121,6 +121,7 @@ struct DocumentArea: View {
             if model.web.isOnLoginPage {
                 Banner(systemImage: "envelope", tint: .blue, text: settings.t("account.googleHint"))
             }
+            ImportBanner()
             if model.isCurrentFileMissing, let doc = model.currentDoc {
                 HStack {
                     Banner(systemImage: "questionmark.folder", tint: .orange, text: settings.t("markdown.error.fileMissing"))
@@ -139,6 +140,63 @@ struct DocumentArea: View {
                 }
             }
         }
+    }
+}
+
+/// Progress and result of "Import from claude.ai".
+struct ImportBanner: View {
+    @Environment(ReaderModel.self) private var model
+    @Environment(AppSettings.self) private var settings
+
+    var body: some View {
+        switch model.importStatus {
+        case .idle:
+            EmptyView()
+        case .collecting:
+            row(systemImage: "arrow.down.circle", tint: .blue, text: settings.t("import.collecting")) {
+                ProgressView().controlSize(.small)
+            }
+        case .needsLogin:
+            row(systemImage: "person.crop.circle.badge.exclamationmark", tint: .orange, text: settings.t("import.needsLogin")) {
+                EmptyView()
+            }
+        case .done(let added, let total):
+            row(systemImage: "checkmark.circle", tint: .green, text: settings.t("import.done", added, total)) {
+                closeButton
+            }
+        case .found(let total, let new):
+            row(systemImage: "tray.and.arrow.down", tint: .blue, text: settings.t("import.found", total, new)) {
+                Button(settings.t("import.importAll")) { model.importFoundArtifacts() }
+                closeButton
+            }
+        case .failed:
+            row(systemImage: "exclamationmark.triangle", tint: .orange, text: settings.t("import.failed")) {
+                Button(settings.t("import.retry")) { model.startImport() }
+                closeButton
+            }
+        }
+    }
+
+    private var closeButton: some View {
+        Button { model.dismissImportBanner() } label: { Image(systemName: "xmark") }
+            .buttonStyle(.borderless)
+            .help(settings.t("common.close"))
+    }
+
+    private func row<Actions: View>(
+        systemImage: String, tint: Color, text: String, @ViewBuilder actions: () -> Actions
+    ) -> some View {
+        HStack(alignment: .center, spacing: 8) {
+            Image(systemName: systemImage).foregroundStyle(tint)
+            Text(text).fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 8)
+            actions()
+        }
+        .font(.callout)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(tint.opacity(0.12))
+        .overlay(alignment: .bottom) { Divider() }
     }
 }
 

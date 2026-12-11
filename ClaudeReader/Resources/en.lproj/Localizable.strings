@@ -79,7 +79,6 @@
 "sidebar.delete.messageWithSaved" = "“%1$@” and its %2$ld saved items will be removed from ClaudeReader. The doc on claude.ai is not affected.";
 "sidebar.add" = "Add Docs";
 "sidebar.addLinks" = "Add Links…";
-"sidebar.import" = "Import from claude.ai… (Experimental)";
 "sidebar.savedCount.help" = "Saved words and sentences";
 
 /* Add links */
@@ -88,19 +87,6 @@
 "addLinks.add" = "Add";
 "addLinks.summary" = "%1$ld new · %2$ld already in library";
 
-/* Import */
-"import.title" = "Import from claude.ai";
-"import.experimental" = "EXPERIMENTAL";
-"import.showAllTypes" = "Show all artifact types";
-"import.selectAll" = "Select All";
-"import.add" = "Add %ld";
-"import.loading" = "Loading your artifacts from claude.ai…";
-"import.progress" = "Found %ld so far…";
-"import.error.login" = "You're not logged in to claude.ai in ClaudeReader. Log in from the Account menu, then try again.";
-"import.error.timeout" = "claude.ai took too long to respond. Try again, or use Add Links.";
-"import.error.empty" = "No artifacts were found. claude.ai's page may have changed; use Add Links instead.";
-"import.alreadyAdded" = "Already in library";
-"import.notDoc" = "Not a Claude Doc";
 
 /* Saved words */
 "saved.button.save" = "Save";
@@ -128,3 +114,14 @@
 "markdown.error.fileMissing" = "The Markdown file can't be found. It may have been moved, renamed, or deleted.";
 "markdown.error.unreadable" = "The file could not be read.";
 "sidebar.showInFinder" = "Show in Finder";
+
+/* Import from claude.ai */
+"sidebar.import" = "Import from claude.ai…";
+"common.close" = "Close";
+"import.collecting" = "Opening your claude.ai Artifacts page and collecting every item…";
+"import.needsLogin" = "Log in to claude.ai on this page (choose “Continue with email” and enter the code). The import continues after you log in.";
+"import.done" = "Imported from claude.ai: %1$ld new, %2$ld found in total. They are saved in the sidebar.";
+"import.found" = "This page lists %1$ld artifacts; %2$ld are not in your library yet.";
+"import.importAll" = "Import All";
+"import.failed" = "No artifacts were found on the claude.ai Artifacts page. Try again, or add links with + → Add Links….";
+"import.retry" = "Try Again";

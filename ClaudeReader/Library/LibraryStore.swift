@@ -40,6 +40,16 @@ struct SavedEntry: Codable, Identifiable, Equatable {
     var headline: String { word ?? sentence }
 }
 
+/// An item read from claude.ai's Artifacts page.
+struct ImportedArtifact: Equatable, Sendable {
+    var id: String
+    var title: String
+    /// claude.ai's mark: `document` for Docs, `sheet`, `file`, … (nil if unknown).
+    var type: String?
+
+    var url: URL { LinkParser.canonicalURL(forArtifactID: LinkParser.normalizeID(id)) }
+}
+
 struct ScrollPosition: Codable, Equatable {
     var y: Double
     var max: Double
@@ -199,6 +209,31 @@ final class LibraryStore {
         guard let index = docs.firstIndex(where: { $0.id == id }) else { return }
         if folder { docs[index].folderBookmark = bookmark } else { docs[index].fileBookmark = bookmark }
         scheduleSave()
+    }
+
+    /// Adds every artifact not yet in the library (in the given order, at the top) and
+    /// refreshes the page titles of those already there; custom names are kept.
+    /// Writes the library to disk right away.
+    @discardableResult
+    func importArtifacts(_ items: [ImportedArtifact]) -> (added: Int, updated: Int) {
+        var newItems: [(url: URL, title: String)] = []
+        var newKeys = Set<String>()
+        var updated = 0
+        for item in items {
+            let url = item.url
+            let title = item.title.trimmingCharacters(in: .whitespacesAndNewlines)
+            if let existing = doc(matching: url) {
+                if !title.isEmpty, existing.pageTitle != title {
+                    setPageTitle(title, for: existing.id)
+                    updated += 1
+                }
+            } else if newKeys.insert(LinkParser.docKey(url)).inserted {
+                newItems.append((url: url, title: title))
+            }
+        }
+        let added = addDocs(newItems)
+        flush()
+        return (added, updated)
     }
 
     func setPageTitle(_ title: String, for id: UUID) {

@@ -40,6 +40,24 @@ final class ReaderModel {
     /// Incremented by the "Open Link…" command to focus the link field.
     var focusLinkFieldToken = 0
 
+    /// Progress of "Import from claude.ai", shown as a banner above the page.
+    enum ImportStatus: Equatable {
+        case idle
+        /// The Artifacts page is loading and its items are being collected.
+        case collecting
+        /// claude.ai asked to log in; the import continues afterwards.
+        case needsLogin
+        case done(added: Int, total: Int)
+        /// The user opened the Artifacts page without starting an import.
+        case found(total: Int, new: Int)
+        case failed
+    }
+
+    private(set) var importStatus: ImportStatus = .idle
+    /// Items last read from the Artifacts page when no import was pending.
+    @ObservationIgnored private var foundArtifacts: [ImportedArtifact] = []
+    @ObservationIgnored private var importPending = false
+
     /// Headings of rendered Markdown docs, for the Contents popover.
     private(set) var headings: [UUID: [MarkdownHeading]] = [:]
 
@@ -73,6 +91,12 @@ final class ReaderModel {
         web.onScroll = { [weak self] y, max in
             self?.recordScroll(y: y, max: max)
         }
+        web.onClaudeRoute = { [weak self] path in
+            self?.handleClaudeRoute(path)
+        }
+        web.onArtifactList = { [weak self] items in
+            self?.handleArtifactList(items)
+        }
         terminationObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.willTerminateNotification, object: nil, queue: .main
         ) { [library] _ in
@@ -96,6 +120,7 @@ final class ReaderModel {
     // MARK: Opening docs
 
     /// Accepts a pasted link (with or without `https://`), adds it to the library and opens it.
+    /// claude.ai pages that are not docs (Artifacts, login, chats) open without being added.
     @discardableResult
     func open(link raw: String) -> Bool {
         guard let url = Self.normalizedURL(from: raw) else {
@@ -103,11 +128,22 @@ final class ReaderModel {
             return false
         }
         linkError = nil
-        open(library.addDoc(url: url))
+        if Self.shouldAddToLibrary(url) {
+            open(library.addDoc(url: url))
+        } else {
+            web.load(url)
+        }
         return true
     }
 
+    /// Only docs belong in the library: on claude.ai that means `/artifact/<id>` links.
+    nonisolated static func shouldAddToLibrary(_ url: URL) -> Bool {
+        guard let host = url.host()?.lowercased(), host == "claude.ai" || host.hasSuffix(".claude.ai") else { return true }
+        return LinkParser.artifactID(of: url) != nil
+    }
+
     func open(_ doc: DocItem) {
+        cancelImportBanner()
         if currentDoc?.id != doc.id {
             lookupTask?.cancel()
             lookup = nil
@@ -115,6 +151,68 @@ final class ReaderModel {
         scrollTrackingDocID = nil
         library.markOpened(doc.id)
         web.load(doc.url)
+    }
+
+    // MARK: Import from claude.ai
+
+    /// The Artifacts filter of claude.ai's library page (artifacts only, no chats).
+    static let artifactsURL = URL(string: "https://claude.ai/artifacts?only=artifacts")!
+
+    /// Opens the claude.ai Artifacts page in the reader; artifacts.js collects every item
+    /// and they are added to the library (see `handleArtifactList`).
+    func startImport() {
+        importPending = true
+        importStatus = .collecting
+        lookupTask?.cancel()
+        lookup = nil
+        web.load(Self.artifactsURL)
+    }
+
+    /// Imports what the Artifacts page showed when the user opened it themselves.
+    func importFoundArtifacts() {
+        guard !foundArtifacts.isEmpty else { return }
+        let result = library.importArtifacts(foundArtifacts)
+        importStatus = .done(added: result.added, total: foundArtifacts.count)
+        foundArtifacts = []
+    }
+
+    func dismissImportBanner() {
+        importStatus = .idle
+    }
+
+    /// Opening a doc ends an import in progress and clears its banner.
+    private func cancelImportBanner() {
+        importPending = false
+        foundArtifacts = []
+        importStatus = .idle
+    }
+
+    private func handleClaudeRoute(_ path: String) {
+        guard importPending else { return }
+        if path.hasPrefix("/login") {
+            importStatus = .needsLogin
+        } else if importStatus == .needsLogin, !path.hasPrefix("/artifacts") {
+            // Logged in: claude.ai usually lands on its home page; continue to Artifacts.
+            importStatus = .collecting
+            web.load(Self.artifactsURL)
+        }
+    }
+
+    private func handleArtifactList(_ items: [ImportedArtifact]) {
+        if importPending {
+            importPending = false
+            guard !items.isEmpty else {
+                importStatus = .failed
+                return
+            }
+            let result = library.importArtifacts(items)
+            importStatus = .done(added: result.added, total: items.count)
+            log.info("Imported \(result.added) new of \(items.count) artifacts")
+        } else {
+            foundArtifacts = items
+            let new = items.filter { !library.contains($0.url) }.count
+            importStatus = new > 0 ? .found(total: items.count, new: new) : .idle
+        }
     }
 
     // MARK: Local Markdown

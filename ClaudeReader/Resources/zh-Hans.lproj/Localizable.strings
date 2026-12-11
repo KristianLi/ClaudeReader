@@ -79,7 +79,6 @@
 "sidebar.delete.messageWithSaved" = "“%1$@”及其 %2$ld 条收藏将从 ClaudeReader 中移除，claude.ai 上的文档不受影响。";
 "sidebar.add" = "添加文档";
 "sidebar.addLinks" = "添加链接…";
-"sidebar.import" = "从 claude.ai 导入…（实验性）";
 "sidebar.savedCount.help" = "已收藏的单词和句子";
 
 /* 添加链接 */
@@ -88,19 +87,6 @@
 "addLinks.add" = "添加";
 "addLinks.summary" = "新增 %1$ld 篇 · %2$ld 篇已在文档库中";
 
-/* 导入 */
-"import.title" = "从 claude.ai 导入";
-"import.experimental" = "实验性";
-"import.showAllTypes" = "显示所有类型的 Artifact";
-"import.selectAll" = "全选";
-"import.add" = "添加 %ld 篇";
-"import.loading" = "正在从 claude.ai 读取你的 Artifact…";
-"import.progress" = "已找到 %ld 个…";
-"import.error.login" = "ClaudeReader 中尚未登录 claude.ai。请先从“账户”菜单登录，再重试。";
-"import.error.timeout" = "claude.ai 响应超时。请重试，或改用“添加链接”。";
-"import.error.empty" = "没有找到任何 Artifact。claude.ai 的页面可能已改版，请改用“添加链接”。";
-"import.alreadyAdded" = "已在文档库中";
-"import.notDoc" = "不是 Claude Doc";
 
 /* 收藏 */
 "saved.button.save" = "收藏";
@@ -128,3 +114,14 @@
 "markdown.error.fileMissing" = "找不到这个 Markdown 文件，可能已被移动、改名或删除。";
 "markdown.error.unreadable" = "无法读取该文件。";
 "sidebar.showInFinder" = "在访达中显示";
+
+/* 从 claude.ai 导入 */
+"sidebar.import" = "从 claude.ai 导入…";
+"common.close" = "关闭";
+"import.collecting" = "正在打开 claude.ai 的 Artifacts 页面并收集所有条目…";
+"import.needsLogin" = "请在本页登录 claude.ai（选择“Continue with email”并输入验证码），登录后会自动继续导入。";
+"import.done" = "已从 claude.ai 导入：新增 %1$ld 篇，共找到 %2$ld 篇，已保存到左侧文档库。";
+"import.found" = "本页共有 %1$ld 个 Artifact，其中 %2$ld 个还不在文档库中。";
+"import.importAll" = "全部导入";
+"import.failed" = "在 claude.ai 的 Artifacts 页面上没有找到任何条目。请重试，或通过“+ → 添加链接…”手动添加。";
+"import.retry" = "重试";
