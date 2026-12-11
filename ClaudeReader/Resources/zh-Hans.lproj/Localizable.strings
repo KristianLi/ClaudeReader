@@ -125,3 +125,22 @@
 "import.importAll" = "全部导入";
 "import.failed" = "在 claude.ai 的 Artifacts 页面上没有找到任何条目。请重试，或通过“+ → 添加链接…”手动添加。";
 "import.retry" = "重试";
+
+/* 文件夹 */
+"sidebar.newFolder" = "新建文件夹…";
+"folder.defaultName" = "新建文件夹";
+"folder.new.title" = "新建文件夹";
+"folder.new.message" = "为文件夹命名，之后可以随时重命名。";
+"folder.name.placeholder" = "文件夹名称";
+"folder.create" = "创建";
+"folder.moveTo" = "移到文件夹";
+"folder.moveTo.new" = "新建文件夹…";
+"folder.removeFrom" = "移出文件夹";
+"folder.rename" = "重命名文件夹…";
+"folder.rename.title" = "重命名文件夹";
+"folder.delete" = "删除文件夹…";
+"folder.delete.title" = "删除这个文件夹？";
+"folder.delete.message" = "将删除“%1$@”。其中的 %2$ld 篇文档会移回主列表，不会删除任何文档。";
+"folder.delete.confirm" = "删除文件夹";
+"folder.count.help" = "文件夹中的文档数";
+"folder.empty" = "把文档拖到这里，或右键文档 →“移到文件夹”。";

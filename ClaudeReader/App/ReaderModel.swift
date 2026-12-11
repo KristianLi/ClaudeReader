@@ -39,6 +39,8 @@ final class ReaderModel {
     var linkError: String?
     /// Incremented by the "Open Link…" command to focus the link field.
     var focusLinkFieldToken = 0
+    /// Incremented by the "New Folder…" command; the sidebar shows its name prompt.
+    var newFolderToken = 0
 
     /// Progress of "Import from claude.ai", shown as a banner above the page.
     enum ImportStatus: Equatable {

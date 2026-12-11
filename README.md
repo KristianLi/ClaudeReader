@@ -12,6 +12,7 @@ A native macOS reader for [Claude Docs](https://claude.ai). It opens a doc's sha
 
 - Paste a Claude Doc link (`https://claude.ai/artifact/…`) and read the original page.
 - **Library**: docs you open are kept in the sidebar and come back after every relaunch. Drag to reorder; right-click to rename, copy the link, open in the browser or delete.
+- **Folders**: **+ → New Folder…** (or ⇧⌘N) to group related docs. Drag a doc onto a folder to file it, onto another doc to place it next to that doc, or right-click → **Move to Folder**. Folders collapse, can be renamed or deleted (deleting a folder never deletes its docs), and everything is remembered across relaunches.
 - **Import from claude.ai** (**+ → Import from claude.ai…** or ⇧⌘I): opens your claude.ai Artifacts page in the reader (log in first if asked), collects the link and title of every artifact and adds them all to the sidebar. Running it again only adds new ones. To add specific links by hand, use **+ → Add Links…**.
 - **Reading position**: each doc reopens where you left off, and the last doc reopens at launch.
 - **Saved words**: click **Save** (⌘S) in the translation panel to pin the current word or sentence, with its translation and definition, to the open doc. **Saved in this doc** lists them; click one to expand, or use *Find in Document* to jump back to it. Nothing is written to the doc.
@@ -52,6 +53,7 @@ For development: `-openURL <link>` or `-openMarkdown <path>` opens it at launch,
 Everything stays on this Mac, in the app's sandbox container:
 
 - `~/Library/Containers/dev.claudereader.ClaudeReader/Data/Library/Application Support/ClaudeReader/library.json`: docs, saved words, reading positions
+- `library.json` also holds your folders. If it ever can't be read, it is kept as `library.unreadable-<date>.json` instead of being overwritten
 - `…/ClaudeReader/translation-cache.json`: translation cache
 - Local Markdown files stay where they are; the library stores security-scoped bookmarks to them
 - claude.ai login cookies: in the app's WebKit data store
@@ -67,7 +69,7 @@ Everything stays on this Mac, in the app's sandbox container:
 | Path | Purpose |
 |---|---|
 | `project.yml` | XcodeGen project spec |
-| `Tools/make_icon.swift` | Draws the app icon (`swift Tools/make_icon.swift icon.png`) |
+| `Tools/make_icon.swift` | Draws the cartoon app icon (`swift Tools/make_icon.swift icon.png`) |
 | `ClaudeReader/Web/` | WKWebView wrapper, injected `selection.js` (selection, reading position) and `artifacts.js` (claude.ai import), message bridge, `reader-md:` scheme for Markdown |
 | `ClaudeReader/Library/` | Doc library and saved words (JSON), link parsing |
 | `ClaudeReader/Services/` | Sentence extraction, translation (+ cache), dictionary lookup |
@@ -92,6 +94,7 @@ ClaudeReader 是一个 macOS 原生的 [Claude Docs](https://claude.ai) 阅读�
 
 - 粘贴 Claude Doc 链接（`https://claude.ai/artifact/…`），阅读原页面。
 - **文档库**：打开过的文档保存在左侧栏，每次重新打开软件都还在。可拖动排序；右键可重命名、复制链接、在浏览器中打开或删除。
+- **文件夹**：**+ → 新建文件夹…**（或 ⇧⌘N）把相似的文档归类。把文档拖到文件夹上即可放入，拖到另一篇文档上会放到它旁边，也可以右键 →“移到文件夹”。文件夹可折叠、重命名、删除（删除文件夹不会删除其中的文档），重启后一切保持不变。
 - **从 claude.ai 导入**（**+ → 从 claude.ai 导入…** 或 ⇧⌘I）：在阅读器里打开你的 claude.ai Artifacts 页面（如提示登录请先登录），收集所有 Artifact 的链接和标题并全部加入左侧栏。再次导入只会添加新的条目。如需手动添加指定链接，请用 **+ → 添加链接…**。
 - **阅读位置**：每篇文档都会回到上次读到的位置，启动时自动打开上次的文档。
 - **收藏单词**：在翻译面板点 **收藏**（⌘S），把当前单词或句子连同翻译和释义保存到当前文档下。“本文档收藏”中列出所有收藏，点击可展开，或用“在文档中定位”跳回原文。不会修改文档本身。
@@ -132,6 +135,7 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild -scheme Clau
 所有数据只保存在本机的应用沙盒中：
 
 - `~/Library/Containers/dev.claudereader.ClaudeReader/Data/Library/Application Support/ClaudeReader/library.json`：文档列表、收藏、阅读位置
+- `library.json` 同时保存文件夹。如果该文件无法读取，会被保留为 `library.unreadable-<日期>.json`，不会被覆盖
 - `…/ClaudeReader/translation-cache.json`：翻译缓存
 - 本地 Markdown 文件留在原处，文档库只保存指向它们的安全书签
 - claude.ai 登录 Cookie：保存在应用的 WebKit 数据存储中
@@ -147,7 +151,7 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild -scheme Clau
 | 路径 | 用途 |
 |---|---|
 | `project.yml` | XcodeGen 项目配置 |
-| `Tools/make_icon.swift` | 绘制应用图标（`swift Tools/make_icon.swift icon.png`） |
+| `Tools/make_icon.swift` | 绘制卡通应用图标（`swift Tools/make_icon.swift icon.png`） |
 | `ClaudeReader/Web/` | WKWebView 封装、注入脚本 `selection.js`（选区、阅读位置）和 `artifacts.js`（claude.ai 导入）、消息桥接、Markdown 的 `reader-md:` 协议 |
 | `ClaudeReader/Library/` | 文档库与收藏（JSON）、链接解析 |
 | `ClaudeReader/Services/` | 句子提取、翻译（含缓存）、词典查询 |

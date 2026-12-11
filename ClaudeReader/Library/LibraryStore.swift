@@ -15,6 +15,8 @@ struct DocItem: Codable, Identifiable, Equatable {
     var filePath: String?
     /// Optional bookmark to the file's folder, so relative images can load.
     var folderBookmark: Data?
+    /// The sidebar folder this doc is filed in; `nil` = not in a folder.
+    var folderID: UUID?
 
     var isLocalFile: Bool { url.scheme == MarkdownSchemeHandler.scheme }
 
@@ -23,6 +25,14 @@ struct DocItem: Codable, Identifiable, Equatable {
         if !pageTitle.isEmpty { return pageTitle }
         return url.absoluteString
     }
+}
+
+/// A sidebar folder the user created to group docs.
+struct DocFolder: Codable, Identifiable, Equatable {
+    var id = UUID()
+    var name: String
+    var isExpanded = true
+    var createdAt = Date()
 }
 
 /// A word or sentence the user pinned to a doc.
@@ -55,11 +65,13 @@ struct ScrollPosition: Codable, Equatable {
     var max: Double
 }
 
-/// The local library: docs (in sidebar order), saved words, reading positions.
+/// The local library: docs (in sidebar order), folders, saved words, reading positions.
 /// Stored as one JSON file; writes are debounced and atomic.
 @Observable
 final class LibraryStore {
+    /// All docs in sidebar order; a folder shows its docs in this same order.
     private(set) var docs: [DocItem] = []
+    private(set) var folders: [DocFolder] = []
     private(set) var saved: [SavedEntry] = []
     private(set) var lastOpenedDocID: UUID?
 
@@ -75,6 +87,8 @@ final class LibraryStore {
         var saved: [SavedEntry]
         var scroll: [String: ScrollPosition]
         var lastOpenedDocID: UUID?
+        /// Added later; optional so older files still load.
+        var folders: [DocFolder]?
     }
 
     /// - Parameter directory: where `library.json` lives; `nil` = Application Support/ClaudeReader.
@@ -250,8 +264,88 @@ final class LibraryStore {
         scheduleSave()
     }
 
-    func moveDocs(from source: IndexSet, to destination: Int) {
-        docs.move(fromOffsets: source, toOffset: destination)
+    /// Reorders docs within one scope (a folder, or the unfiled docs when `folderID` is nil).
+    /// Offsets are positions in that scope; docs elsewhere keep their places.
+    func moveDocs(from source: IndexSet, to destination: Int, inFolder folderID: UUID? = nil) {
+        var scoped = docs(inFolder: folderID)
+        scoped.move(fromOffsets: source, toOffset: destination)
+        let slots = docs.indices.filter { docs[$0].folderID == folderID }
+        for (slot, doc) in zip(slots, scoped) { docs[slot] = doc }
+        scheduleSave()
+    }
+
+    // MARK: Folders
+
+    func folder(id: UUID?) -> DocFolder? {
+        guard let id else { return nil }
+        return folders.first { $0.id == id }
+    }
+
+    /// Docs filed in the folder, in sidebar order; `nil` = docs not in any folder.
+    func docs(inFolder folderID: UUID?) -> [DocItem] {
+        docs.filter { $0.folderID == folderID }
+    }
+
+    var unfiledDocs: [DocItem] { docs(inFolder: nil) }
+
+    /// Creates a folder at the end of the folder list. A blank name uses the default name.
+    @discardableResult
+    func createFolder(name: String) -> DocFolder {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let folder = DocFolder(name: trimmed.isEmpty ? L10n.string("folder.defaultName") : trimmed)
+        folders.append(folder)
+        scheduleSave()
+        return folder
+    }
+
+    /// Renames a folder; a blank name is ignored.
+    func renameFolder(_ id: UUID, to name: String) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, let index = folders.firstIndex(where: { $0.id == id }) else { return }
+        folders[index].name = trimmed
+        scheduleSave()
+    }
+
+    /// Deletes a folder. Its docs move back to the unfiled list; no doc is deleted.
+    func deleteFolder(_ id: UUID) {
+        folders.removeAll { $0.id == id }
+        for index in docs.indices where docs[index].folderID == id {
+            docs[index].folderID = nil
+        }
+        scheduleSave()
+    }
+
+    func moveFolders(from source: IndexSet, to destination: Int) {
+        folders.move(fromOffsets: source, toOffset: destination)
+        scheduleSave()
+    }
+
+    func setExpanded(_ expanded: Bool, folder id: UUID) {
+        guard let index = folders.firstIndex(where: { $0.id == id }), folders[index].isExpanded != expanded else { return }
+        folders[index].isExpanded = expanded
+        scheduleSave()
+    }
+
+    /// Files docs in a folder (`nil` = take them out of any folder).
+    /// - Parameter scopedIndex: position among the target scope's docs; `nil` = at its end.
+    func move(docIDs: [UUID], toFolder folderID: UUID?, at scopedIndex: Int? = nil) {
+        guard folderID == nil || folder(id: folderID) != nil else { return }
+        let ids = Set(docIDs)
+        var moving = docs.filter { ids.contains($0.id) }
+        guard !moving.isEmpty else { return }
+        for index in moving.indices { moving[index].folderID = folderID }
+        var rest = docs.filter { !ids.contains($0.id) }
+        let scope = rest.indices.filter { rest[$0].folderID == folderID }
+        let insertAt: Int
+        if let scopedIndex, scopedIndex >= 0, scopedIndex < scope.count {
+            insertAt = scope[scopedIndex]
+        } else if let last = scope.last {
+            insertAt = last + 1
+        } else {
+            insertAt = rest.count
+        }
+        rest.insert(contentsOf: moving, at: insertAt)
+        docs = rest
         scheduleSave()
     }
 
@@ -337,13 +431,33 @@ final class LibraryStore {
         guard let fileURL, let data = try? Data(contentsOf: fileURL) else { return }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
-        guard let file = try? decoder.decode(LibraryFile.self, from: data) else { return }
-        docs = file.docs
+        guard let file = try? decoder.decode(LibraryFile.self, from: data) else {
+            preserveUnreadableFile(fileURL)
+            return
+        }
+        folders = file.folders ?? []
+        let folderIDs = Set(folders.map(\.id))
+        docs = file.docs.map { doc in
+            var doc = doc
+            // A doc filed in a folder that no longer exists goes back to the main list.
+            if let id = doc.folderID, !folderIDs.contains(id) { doc.folderID = nil }
+            return doc
+        }
         saved = file.saved
         lastOpenedDocID = file.lastOpenedDocID
         scroll = Dictionary(uniqueKeysWithValues: file.scroll.compactMap { key, value in
             UUID(uuidString: key).map { ($0, value) }
         })
+    }
+
+    /// Keeps a library file that cannot be read (renamed with a date) so the next save
+    /// cannot overwrite it; the app then starts with an empty library.
+    private func preserveUnreadableFile(_ url: URL) {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyyMMdd-HHmmss"
+        let backup = url.deletingLastPathComponent()
+            .appendingPathComponent("library.unreadable-\(formatter.string(from: Date())).json")
+        try? FileManager.default.moveItem(at: url, to: backup)
     }
 
     private func scheduleSave() {
@@ -360,7 +474,8 @@ final class LibraryStore {
         let file = LibraryFile(
             docs: docs, saved: saved,
             scroll: Dictionary(uniqueKeysWithValues: scroll.map { ($0.key.uuidString, $0.value) }),
-            lastOpenedDocID: lastOpenedDocID
+            lastOpenedDocID: lastOpenedDocID,
+            folders: folders
         )
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601

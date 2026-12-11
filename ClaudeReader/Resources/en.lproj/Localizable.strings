@@ -125,3 +125,22 @@
 "import.importAll" = "Import All";
 "import.failed" = "No artifacts were found on the claude.ai Artifacts page. Try again, or add links with + → Add Links….";
 "import.retry" = "Try Again";
+
+/* Folders */
+"sidebar.newFolder" = "New Folder…";
+"folder.defaultName" = "New Folder";
+"folder.new.title" = "New Folder";
+"folder.new.message" = "Name the folder. You can rename it later.";
+"folder.name.placeholder" = "Folder name";
+"folder.create" = "Create";
+"folder.moveTo" = "Move to Folder";
+"folder.moveTo.new" = "New Folder…";
+"folder.removeFrom" = "Remove from Folder";
+"folder.rename" = "Rename Folder…";
+"folder.rename.title" = "Rename Folder";
+"folder.delete" = "Delete Folder…";
+"folder.delete.title" = "Delete this folder?";
+"folder.delete.message" = "“%1$@” will be removed. Its %2$ld docs move back to the main list; no doc is deleted.";
+"folder.delete.confirm" = "Delete Folder";
+"folder.count.help" = "Docs in this folder";
+"folder.empty" = "Drag docs here, or right-click a doc → Move to Folder.";

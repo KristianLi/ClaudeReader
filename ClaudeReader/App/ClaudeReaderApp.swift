@@ -39,6 +39,8 @@ struct ReaderCommands: Commands {
                 .keyboardShortcut("o", modifiers: .command)
             Button(settings.t("sidebar.import")) { model.startImport() }
                 .keyboardShortcut("i", modifiers: [.command, .shift])
+            Button(settings.t("sidebar.newFolder")) { model.newFolderToken += 1 }
+                .keyboardShortcut("n", modifiers: [.command, .shift])
         }
         CommandMenu(settings.t("menu.document")) {
             Button(settings.t("command.reload")) { model.web.reload() }
